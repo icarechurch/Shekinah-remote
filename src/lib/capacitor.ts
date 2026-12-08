@@ -15,14 +15,9 @@ export function getPlatformName(): string {
   return Capacitor.getPlatform()
 }
 
-/**
- * Configures native status bar, dismisses splash screen, and optionally handles
- * Android hardware back-button events while running inside Capacitor.
- */
-export async function initCapacitorShell(onHardwareBack?: () => boolean): Promise<() => void> {
-  if (!isNativePlatform()) {
-    return () => {}
-  }
+/** Configures native status bar and dismisses the Capacitor splash screen once mounted. */
+export async function initCapacitorShell(): Promise<void> {
+  if (!isNativePlatform()) return
 
   try {
     await StatusBar.setStyle({ style: Style.Dark })
@@ -38,13 +33,16 @@ export async function initCapacitorShell(onHardwareBack?: () => boolean): Promis
   } catch {
     // Ignore if splash screen was already hidden.
   }
+}
 
-  if (!onHardwareBack) {
+/** Subscribes to Android hardware back-button events while running in Capacitor. */
+export async function registerHardwareBackHandler(onBack: () => boolean): Promise<() => void> {
+  if (!isNativePlatform()) {
     return () => {}
   }
 
   const listener = await App.addListener('backButton', ({ canGoBack }) => {
-    const handled = onHardwareBack()
+    const handled = onBack()
     if (!handled && !canGoBack) {
       void App.exitApp()
     }
