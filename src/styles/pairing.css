@@ -1,0 +1,242 @@
+.pairing-page {
+  position: relative;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 38%, #121918 0, #080b0c 42%);
+}
+
+.pairing-page::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0.17;
+  background-image:
+    linear-gradient(#26302c 1px, transparent 1px),
+    linear-gradient(90deg, #26302c 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(circle at center, black, transparent 70%);
+}
+
+.pairing-glow {
+  position: absolute;
+  left: 50%;
+  top: 43%;
+  width: 380px;
+  height: 380px;
+  transform: translate(-50%, -50%);
+  border: 1px solid #1d2722;
+  border-radius: 50%;
+  box-shadow: 0 0 100px #162219;
+  pointer-events: none;
+}
+
+.pairing-header {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: max(20px, env(safe-area-inset-top)) 32px 25px;
+  border-bottom: 1px solid #161b1c;
+}
+
+.prototype-pill {
+  padding: 6px 9px;
+  border: 1px solid #2b3231;
+  border-radius: 4px;
+  color: #788180;
+  font: 500 9px var(--mono);
+  letter-spacing: 0.13em;
+}
+
+.pairing-card {
+  position: relative;
+  z-index: 1;
+  align-self: center;
+  width: min(440px, calc(100% - 32px));
+  margin: 40px auto;
+  padding: 36px;
+  background: rgba(16, 20, 21, 0.96);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 30px 80px #0009;
+}
+
+.pairing-icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 26px;
+  color: var(--live);
+  background: var(--live-soft);
+  border: 1px solid #314225;
+  border-radius: 9px;
+}
+
+.pairing-card h1 {
+  margin: 10px 0 8px;
+  font-size: 29px;
+  letter-spacing: -0.04em;
+}
+
+.pairing-intro {
+  margin-bottom: 28px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.pairing-card form {
+  display: grid;
+  gap: 19px;
+}
+
+.pairing-card label > span {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.pairing-card input {
+  width: 100%;
+  height: 45px;
+  padding: 0 13px;
+  color: var(--text);
+  background: #090c0d;
+  border: 1px solid #2a3131;
+  border-radius: 5px;
+  font: 400 12px var(--mono);
+  transition: border 0.2s;
+}
+
+.pairing-card input:hover {
+  border-color: #414b49;
+}
+
+.pairing-card label small {
+  display: block;
+  margin-top: 7px;
+  color: #626b6a;
+  font-size: 10px;
+}
+
+.input-action {
+  position: relative;
+}
+
+.input-action input {
+  padding-right: 45px;
+}
+
+.input-action button {
+  position: absolute;
+  right: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 45px;
+  height: 45px;
+  color: var(--muted);
+}
+
+.connect-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 48px;
+  margin-top: 5px;
+  color: #0c1109;
+  background: var(--live);
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: 0 0 25px #bdfc5110;
+  transition: transform 0.15s, background 0.15s;
+}
+
+.connect-button:hover {
+  background: #ceff78;
+  transform: translateY(-1px);
+}
+
+.pairing-help {
+  display: flex;
+  gap: 11px;
+  margin-top: 24px;
+  padding-top: 21px;
+  color: #6f7977;
+  border-top: 1px solid var(--line);
+}
+
+.pairing-help svg {
+  flex: none;
+  margin-top: 2px;
+  color: #909a98;
+}
+
+.pairing-help p {
+  font-size: 10px;
+  line-height: 1.65;
+}
+
+.pairing-help strong {
+  color: #aeb6b3;
+}
+
+.pairing-help b {
+  color: #919b98;
+  font-weight: 500;
+}
+
+.pairing-footer {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 21px 21px max(21px, env(safe-area-inset-bottom));
+  color: #596260;
+  font: 400 9px var(--mono);
+  letter-spacing: 0.08em;
+  border-top: 1px solid #151a1a;
+}
+
+@media (max-width: 480px) {
+  .pairing-header {
+    padding: max(16px, env(safe-area-inset-top)) 20px 20px;
+  }
+
+  .pairing-card {
+    padding: 27px 22px;
+  }
+
+  .pairing-card h1 {
+    font-size: 25px;
+  }
+
+  .pairing-glow {
+    width: 290px;
+    height: 290px;
+  }
+
+  .prototype-pill {
+    display: none;
+  }
+}
+
+@media (min-width: 481px) {
+  .pairing-page {
+    width: min(100%, 480px);
+    min-height: calc(100dvh - 40px);
+    margin: 20px auto;
+    border: 1px solid #252c2b;
+    border-radius: 18px;
+    box-shadow: 0 0 80px #000b;
+  }
+}

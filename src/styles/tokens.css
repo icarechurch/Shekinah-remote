@@ -1,0 +1,15 @@
+:root {
+  --bg: #080b0c;
+  --surface: #101415;
+  --surface-raised: #151a1b;
+  --line: #252b2c;
+  --line-bright: #353d3e;
+  --text: #f1f4ef;
+  --muted: #899291;
+  --live: #bdfc51;
+  --live-soft: #1c2a16;
+  --safety: #ffb84d;
+  --danger: #ff654f;
+  --mono: 'DM Mono', monospace;
+  --sans: 'Manrope', sans-serif;
+}
