@@ -1,0 +1,15 @@
+node_modules/
+dist/
+build/
+.cache/
+.env*
+.vite/
+.tanstack/
+vite.config.*.timestamp-*
+*.tsbuildinfo
+*-debug.log*
+logs/
+*.log
+.tmp-*
+android/
+ios/
