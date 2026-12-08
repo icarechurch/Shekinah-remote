@@ -6,6 +6,7 @@ import type { PairingConfig } from '@/types/remote'
 const SESSION_STORAGE_KEY = 'shekinah_remote_session'
 
 interface PairingSessionContextValue {
+  hydrated: boolean
   connected: boolean
   config: PairingConfig
   connect: (config: PairingConfig) => void
@@ -15,22 +16,26 @@ interface PairingSessionContextValue {
 const PairingSessionContext = createContext<PairingSessionContextValue | null>(null)
 
 export function PairingSessionProvider({ children }: { children: ReactNode }) {
+  const [hydrated, setHydrated] = useState(false)
   const [connected, setConnected] = useState(false)
   const [config, setConfig] = useState<PairingConfig>(DEFAULT_PAIRING_CONFIG)
 
   useEffect(() => {
     try {
       const raw = window.sessionStorage.getItem(SESSION_STORAGE_KEY)
-      if (!raw) return
-      const parsed = JSON.parse(raw) as Partial<{ connected: boolean; config: PairingConfig }>
-      if (parsed.config?.url && parsed.config?.token) {
-        setConfig(parsed.config)
-      }
-      if (parsed.connected) {
-        setConnected(true)
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<{ connected: boolean; config: PairingConfig }>
+        if (parsed.config?.url && parsed.config?.token) {
+          setConfig(parsed.config)
+        }
+        if (parsed.connected) {
+          setConnected(true)
+        }
       }
     } catch {
       // Ignore malformed or unavailable sessionStorage.
+    } finally {
+      setHydrated(true)
     }
   }, [])
 
@@ -59,7 +64,7 @@ export function PairingSessionProvider({ children }: { children: ReactNode }) {
   }, [])
 
   return (
-    <PairingSessionContext.Provider value={{ connected, config, connect, disconnect }}>
+    <PairingSessionContext.Provider value={{ hydrated, connected, config, connect, disconnect }}>
       {children}
     </PairingSessionContext.Provider>
   )
