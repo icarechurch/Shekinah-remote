@@ -3,6 +3,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import type { AddressInfo } from "node:net";
 import { test } from "node:test";
 import type { RemoteApiState } from "../types/remote.ts";
+import { createFixtureRemoteApiClient } from "./fixture-remote-api.ts";
 import { createHttpRemoteApiClient, normalizeBaseUrl, RemoteApiError } from "./remote-api.ts";
 
 const state: RemoteApiState = {
@@ -170,4 +171,34 @@ test("aborts requests that exceed the configured timeout", async () => {
     assert.equal(error.status, 0);
     return true;
   });
+});
+
+test("fixture client implements state and revision-checked command behavior", async () => {
+  const client = createFixtureRemoteApiClient(state);
+  assert.deepEqual(await client.checkHealth("http://fixture.invalid"), {
+    ok: true,
+    api_version: 1,
+    service: "shekinah",
+    authenticated: false,
+  });
+  assert.deepEqual(
+    await client.fetchState({ url: "http://fixture.invalid", token: "fixture" }),
+    state,
+  );
+
+  const next = await client.sendCommand(
+    { url: "http://fixture.invalid", token: "fixture" },
+    { type: "select_service_item", service_order_item_id: "item-1" },
+    state.revision,
+  );
+  assert.equal(next.revision, state.revision + 1);
+
+  await assert.rejects(
+    client.sendCommand(
+      { url: "http://fixture.invalid", token: "fixture" },
+      { type: "select_service_item", service_order_item_id: "item-1" },
+      state.revision,
+    ),
+    (error: unknown) => error instanceof RemoteApiError && error.status === 409,
+  );
 });
