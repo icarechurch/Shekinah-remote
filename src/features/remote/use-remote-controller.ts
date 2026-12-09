@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { triggerHaptic, type HapticKind } from "@/lib/capacitor";
-import { resolveSelectedCueId } from "@/lib/remote-view";
+import { findLiveCueIndex, resolveSelectedCueId } from "@/lib/remote-view";
 import {
   createHttpRemoteApiClient,
   executeRemoteCommand,
@@ -143,12 +143,16 @@ export function useRemoteController(config: PairingConfig, initialState: RemoteA
   );
   const selectedCueData = cues.find((cue) => cue.id === selectedCueId) ?? EMPTY_CUE;
   const liveCue = cueFromApi(serverState.live_cue);
-  const liveCueIndex = serverState.selected_item_cues.findIndex(
-    (cue) => cue.id === serverState.live_cue?.cue_id,
+  const selectedItemContentId = serverState.service_order.find(
+    (item) => item.id === serverState.selected_item_id,
+  )?.content_id;
+  const liveCueIndex = findLiveCueIndex(
+    serverState.selected_item_cues,
+    serverState.live_cue,
+    selectedItemContentId ?? null,
   );
-  const navigationIndex = liveCueIndex >= 0 ? liveCueIndex : selectedCueIndex;
-  const nextCue = cues[Math.min(navigationIndex + 1, cues.length - 1)] ?? EMPTY_CUE;
-  const previousCue = cues[Math.max(navigationIndex - 1, 0)] ?? EMPTY_CUE;
+  const nextCue = liveCueIndex >= 0 ? (cues[liveCueIndex + 1] ?? EMPTY_CUE) : EMPTY_CUE;
+  const previousCue = liveCueIndex > 0 ? (cues[liveCueIndex - 1] ?? EMPTY_CUE) : EMPTY_CUE;
   const liveItem = serverState.service_order.find((item) => item.is_live)?.id ?? "";
   const mode = modeFromSnapshot(serverState);
 

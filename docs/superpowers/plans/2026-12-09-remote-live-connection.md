@@ -377,12 +377,12 @@ setServerState(next)
 - Modify: `src/features/remote/TransportBar.tsx`
 - Modify: `src/features/remote/RemoteDashboard.tsx`
 
-- [ ] Map `program_mode` values `cue`, `clear`, and `black`, `live_cue`, `show_background`, and `show_text` into the program monitor.
-- [ ] Show the actual live item's title and live cue label/summary when available; show a neutral “No cue live” state when `live_cue` is null.
-- [ ] Derive previous/next labels when the live cue belongs to the selected item's cue list. Keep both navigation actions available while a project is open because the current API does not report boundary flags; surface a server rejection without changing state.
-- [ ] Wire previous/next buttons to the API command handlers; remove optimistic local cue advancement.
-- [ ] Run `npm run typecheck` and `npm run build`; expected: monitor/transport state is based on API snapshots and command responses.
-- [ ] Commit as `feat(remote): display authoritative program state`.
+- [x] Map `program_mode` values `cue`, `clear`, and `black`, `live_cue`, `show_background`, and `show_text` into the program monitor.
+- [x] Show the actual live item's title and live cue label/summary when available; show a neutral “No cue live” state when `live_cue` is null.
+- [x] Derive previous/next labels when the live cue belongs to the selected item's cue list. Keep both navigation actions available while a project is open because the current API does not report boundary flags; surface a server rejection without changing state.
+- [x] Wire previous/next buttons to the API command handlers; remove optimistic local cue advancement.
+- [x] Run `npm test`, `npm run typecheck`, and `npm run build`; all pass.
+- [x] Commit as `feat(remote): display authoritative program state`.
 
 ## Task 13: Wire output actions and safety state
 

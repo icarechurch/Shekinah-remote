@@ -4,7 +4,7 @@ import type { AddressInfo } from "node:net";
 import { test } from "node:test";
 import type { RemoteApiState } from "../types/remote.ts";
 import { createFixtureRemoteApiClient } from "./fixture-remote-api.ts";
-import { resolveSelectedCueId } from "./remote-view.ts";
+import { findLiveCueIndex, resolveSelectedCueId } from "./remote-view.ts";
 import {
   createHttpRemoteApiClient,
   executeRemoteCommand,
@@ -322,4 +322,10 @@ test("cue selection stays keyed by ID and falls back to the live cue or first cu
   assert.equal(resolveSelectedCueId(cues, "cue-2", state.live_cue, "song-1"), "cue-2");
   assert.equal(resolveSelectedCueId(cues, "removed", state.live_cue, "song-1"), "cue-1");
   assert.equal(resolveSelectedCueId(cues, "removed", state.live_cue, "different-song"), "cue-1");
+});
+
+test("transport cue neighbors only use a live cue from the selected content", () => {
+  assert.equal(findLiveCueIndex(state.selected_item_cues, state.live_cue, "song-1"), 0);
+  assert.equal(findLiveCueIndex(state.selected_item_cues, state.live_cue, "other-song"), -1);
+  assert.equal(findLiveCueIndex(state.selected_item_cues, null, "song-1"), -1);
 });

@@ -23,7 +23,6 @@ export function RemoteDashboard({ config, initialState, onDisconnect }: RemoteDa
     serverState,
     connectionStatus,
     pendingCommand,
-    liveCue,
     nextCue,
     previousCue,
     selectedCueId,
@@ -95,10 +94,12 @@ export function RemoteDashboard({ config, initialState, onDisconnect }: RemoteDa
 
         <div className="center-column">
           <ProgramMonitor
-            liveCue={liveCue}
+            liveCue={serverState.live_cue}
+            liveItemTitle={liveServiceItem?.title ?? null}
             nextCueLabel={nextCue.label}
-            itemTitle={liveServiceItem?.title ?? activeTitle}
-            mode={state.mode}
+            programMode={serverState.program_mode}
+            showBackground={serverState.show_background}
+            showText={serverState.show_text}
           />
 
           <CueGrid
@@ -115,9 +116,9 @@ export function RemoteDashboard({ config, initialState, onDisconnect }: RemoteDa
             previousLabel={previousCue.label}
             selectedLabel={selectedCue?.label ?? "No cue selected"}
             nextLabel={nextCue.label}
-            canPrevious={state.liveCue > 0}
+            canPrevious={serverState.project_open}
             canTakeLive={Boolean(serverState.project_open && selectedServiceItem && selectedCue)}
-            canNext={state.liveCue < serverState.selected_item_cues.length - 1}
+            canNext={serverState.project_open}
             commandsPending={commandsPending}
             onPrevious={() => navigateCue(-1)}
             onTakeLive={takeLive}
