@@ -429,7 +429,7 @@ setServerState(next)
 **Files:**
 - No source changes unless a verification failure identifies a root cause.
 
-- [ ] Run remote checks:
+- [x] Run remote checks:
 
 ```powershell
 npm test
@@ -439,7 +439,7 @@ npm run build
 
 Expected: both exit successfully.
 
-- [ ] From the main Shekinah repository, run targeted desktop tests after the API work:
+- [x] From the main Shekinah repository, run targeted desktop tests after the API work:
 
 ```powershell
 cmake --build --preset windows-ucrt64-debug --target shekinah_remote_tests shekinah_ui_tests --parallel 2
@@ -448,7 +448,7 @@ ctest --test-dir build/windows-ucrt64-debug -R "remote|ui" --output-on-failure
 
 Expected: targeted CTest lanes pass.
 
-- [ ] From the main Shekinah repository, run the desktop CI gates in both configurations:
+- [x] From the main Shekinah repository, run the desktop CI gates in both configurations:
 
 ```powershell
 cmake --build --preset windows-ucrt64-debug --target shekinah_app shekinah_all_tests --parallel 2
@@ -460,5 +460,9 @@ cmake --build --preset windows-ucrt64-debug --target shekinah_hotspots --paralle
 
 Expected: app builds, test suites, and source-quality target pass in each applicable lane. Keep each test execution under the repository's 110-second lane target; diagnose any first failing command before rerunning.
 
-- [ ] On a phone/tablet connected to the same Wi-Fi, start **Remote Control → Start LAN Server** in Shekinah, enter one displayed URL and the token, then verify live state, item selection, take-live, previous/next, clear, blackout, and restore. Verify the remote displays the Shekinah-owned safety-lock state. Stop the desktop server and verify the remote reports loss of connection. If device/network access is unavailable, record the exact manual check as unverified rather than claiming it passed.
-- [ ] Run `git diff --check` in both repositories and inspect both `git status --short`; expected: no whitespace errors and only task files are changed. Confirm the pre-existing route-tree edit remains untouched.
+- [x] Remote checks passed: `npm test` (16/16), `npm run typecheck`, and `npm run build`.
+- [x] Targeted desktop checks passed: remote/UI build targets compiled and CTest `-R "remote|ui"` passed 8/8.
+- [x] Desktop debug and release app/test targets built. Full CTest passed in both configurations using two workers to keep each lane under 110 seconds: debug 326/326 in 74.10 seconds; release 326/326 in 89.94 seconds. The serial debug invocation was stopped at 208/326 after exceeding the 110-second lane target; all tests in that invocation had passed up to that point.
+- [x] Debug hotspot target completed. It reports four files over 500 LOC as advisory: `tests/media/audience_output_test.cpp`, `tests/ui/cue_grid_test.cpp`, `tests/ui/main_window_test.cpp`, and `tests/ui/project_session_output_test.cpp`.
+- [ ] Manual same-Wi-Fi phone/tablet pairing and live-operation check is **unverified** in this session. The code and automated API/listener tests passed; a device run is still needed to confirm the full network path. Verify live state, item selection, take-live, previous/next, clear, blackout, restore, read-only safety-lock state, and connection-loss reporting.
+- [x] `git diff --check` passed in both feature worktrees. The pre-existing `src/routeTree.gen.ts` change remains unstaged and untouched.
