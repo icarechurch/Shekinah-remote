@@ -253,7 +253,7 @@ export type RemoteCommand =
 
 - [ ] Add a contract test for a fixture adapter implementing the same `RemoteApiClient` interface. Keep fixture state visibly isolated from production pairing.
 - [ ] Implement the deterministic fixture adapter and run its tests, the HTTP client tests, and `npm run typecheck`; expected: both clients satisfy the shared interface.
-- [ ] Commit as `test(remote): cover API client contract and fixture adapter`.
+- [ ] Commit as `test(remote): add fixture API adapter`.
 
 ## Task 8: Make pairing verify the server before accepting the session
 
@@ -269,19 +269,15 @@ export type RemoteCommand =
 - Keep the successful config and initial snapshot in React state only; remove the current `sessionStorage` persistence in this same pairing change.
 
 ```ts
-const baseUrl = normalizeBaseUrl(config.url)
-const health = await apiClient.checkHealth(baseUrl)
-if (health.api_version !== 1) throw new Error('Unsupported Shekinah API version')
-const normalizedConfig = { ...config, url: baseUrl }
-const initialState = await apiClient.fetchState(normalizedConfig)
-setSession({ config: normalizedConfig, initialState })
+const verified = await verifyRemoteConnection(apiClient, config)
+setSession(verified)
 ```
 
 - [ ] Replace the mock timeout with the API handshake; show distinct, actionable messages for unreachable host, bad token (`401`), and unsupported API version.
 - [ ] Keep the submit button busy until completion and keep the pairing form visible after failure.
 - [ ] Initialize disconnected with blank credentials. On success, keep config and initial state in the provider's memory; on disconnect clear them. Do not read or write `sessionStorage`.
 - [ ] Run `npm run typecheck` and `npm run build`; expected: both pass with the initial connection flow using real HTTP.
-- [ ] Pass `config` and `initialState` into `RemoteDashboard` and guard the route until the verified connection exists.
+- [ ] Guard `/remote` until the verified in-memory session exists; Task 9 passes its config and initial state to the controller.
 - [ ] Run `rg -n "sessionStorage|localStorage" src`; expected: no credential persistence remains.
 - [ ] Commit as `feat(pairing): verify Shekinah and keep credentials in memory`.
 
@@ -317,6 +313,7 @@ useEffect(() => {
 ```
 
 - [ ] Replace `INITIAL_REMOTE_STATE`, `MOCK_SERVICE_ITEMS`, and `MOCK_CUES` initialization with the passed snapshot.
+- [ ] Pass the verified session's config and initial state from `/remote` into `RemoteDashboard`.
 - [ ] Add a two-second poll that replaces server-owned state atomically only when `next.revision >= current.revision`, and retains only local view state (selected cue ID, open drawer, active mobile panel).
 - [ ] On poll failure, preserve the last snapshot and show reconnecting/error status; do not mark stale data connected.
 - [ ] Run `npm run typecheck` and `npm run build`; expected: controller compiles and polling is tied to the component lifecycle.

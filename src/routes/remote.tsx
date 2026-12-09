@@ -1,32 +1,32 @@
-import { useEffect } from 'react'
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { usePairingSession } from '@/features/pairing/session-context'
-import { RemoteDashboard } from '@/features/remote/RemoteDashboard'
+import { useEffect } from "react";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { usePairingSession } from "@/features/pairing/session-context";
+import { RemoteDashboard } from "@/features/remote/RemoteDashboard";
 
-export const Route = createFileRoute('/remote')({
+export const Route = createFileRoute("/remote")({
   component: RemoteRoute,
-})
+});
 
 function RemoteRoute() {
-  const navigate = useNavigate()
-  const { hydrated, connected, disconnect } = usePairingSession()
+  const navigate = useNavigate();
+  const { connected, session, disconnect } = usePairingSession();
 
   useEffect(() => {
-    if (hydrated && !connected) {
-      void navigate({ to: '/', replace: true })
+    if (!connected) {
+      void navigate({ to: "/", replace: true });
     }
-  }, [connected, hydrated, navigate])
+  }, [connected, navigate]);
 
-  if (!hydrated || !connected) {
-    return null
+  if (!connected || !session) {
+    return null;
   }
 
   return (
     <RemoteDashboard
       onDisconnect={() => {
-        disconnect()
-        void navigate({ to: '/', replace: true })
+        disconnect();
+        void navigate({ to: "/", replace: true });
       }}
     />
-  )
+  );
 }

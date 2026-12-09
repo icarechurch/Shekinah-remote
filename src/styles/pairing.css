@@ -8,7 +8,7 @@
 }
 
 .pairing-page::before {
-  content: '';
+  content: "";
   position: absolute;
   inset: 0;
   opacity: 0.17;
@@ -156,12 +156,29 @@
   font-size: 12px;
   font-weight: 700;
   box-shadow: 0 0 25px #bdfc5110;
-  transition: transform 0.15s, background 0.15s;
+  transition:
+    transform 0.15s,
+    background 0.15s;
 }
 
 .connect-button:hover {
   background: #ceff78;
   transform: translateY(-1px);
+}
+
+.connect-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.pairing-error {
+  padding: 12px 13px;
+  color: #ffb8a9;
+  background: #3c211f;
+  border: 1px solid #703b34;
+  border-radius: 5px;
+  font-size: 11px;
+  line-height: 1.5;
 }
 
 .pairing-help {

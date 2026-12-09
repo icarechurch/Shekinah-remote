@@ -4,7 +4,13 @@ import type { AddressInfo } from "node:net";
 import { test } from "node:test";
 import type { RemoteApiState } from "../types/remote.ts";
 import { createFixtureRemoteApiClient } from "./fixture-remote-api.ts";
-import { createHttpRemoteApiClient, normalizeBaseUrl, RemoteApiError } from "./remote-api.ts";
+import {
+  createHttpRemoteApiClient,
+  normalizeBaseUrl,
+  RemoteApiError,
+  verifyRemoteConnection,
+  type RemoteApiClient,
+} from "./remote-api.ts";
 
 const state: RemoteApiState = {
   revision: 8,
@@ -200,5 +206,66 @@ test("fixture client implements state and revision-checked command behavior", as
       state.revision,
     ),
     (error: unknown) => error instanceof RemoteApiError && error.status === 409,
+  );
+});
+
+test("verifies health and authenticated state before returning a connection", async () => {
+  const client: RemoteApiClient = {
+    async checkHealth() {
+      return { ok: true, api_version: 1, service: "shekinah", authenticated: false };
+    },
+    async fetchState() {
+      return state;
+    },
+    async sendCommand() {
+      return state;
+    },
+  };
+  const session = await verifyRemoteConnection(client, {
+    url: " http://192.168.1.20:47922/ ",
+    token: " secret-token ",
+  });
+  assert.deepEqual(session, {
+    config: { url: "http://192.168.1.20:47922", token: "secret-token" },
+    initialState: state,
+  });
+});
+
+test("rejects an unsupported API version before requesting state", async () => {
+  let stateRequests = 0;
+  const client: RemoteApiClient = {
+    async checkHealth() {
+      return { ok: true, api_version: 2, service: "shekinah", authenticated: false };
+    },
+    async fetchState() {
+      stateRequests += 1;
+      return state;
+    },
+    async sendCommand() {
+      return state;
+    },
+  };
+  await assert.rejects(
+    verifyRemoteConnection(client, { url: "http://192.168.1.20:47922", token: "secret-token" }),
+    (error: unknown) => error instanceof RemoteApiError && error.code === "unsupported_api_version",
+  );
+  assert.equal(stateRequests, 0);
+});
+
+test("keeps authentication failures during pairing actionable", async () => {
+  const client: RemoteApiClient = {
+    async checkHealth() {
+      return { ok: true, api_version: 1, service: "shekinah", authenticated: false };
+    },
+    async fetchState() {
+      throw new RemoteApiError(401, "unauthorized", "A valid remote access token is required");
+    },
+    async sendCommand() {
+      return state;
+    },
+  };
+  await assert.rejects(
+    verifyRemoteConnection(client, { url: "http://192.168.1.20:47922", token: "wrong-token" }),
+    (error: unknown) => error instanceof RemoteApiError && error.status === 401,
   );
 });

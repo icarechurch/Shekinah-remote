@@ -34,6 +34,38 @@ export interface RemoteApiClient {
   ): Promise<RemoteApiState>;
 }
 
+export interface VerifiedRemoteSession {
+  config: PairingConfig;
+  initialState: RemoteApiState;
+}
+
+export async function verifyRemoteConnection(
+  client: RemoteApiClient,
+  config: PairingConfig,
+): Promise<VerifiedRemoteSession> {
+  const normalizedConfig = {
+    url: normalizeBaseUrl(config.url),
+    token: config.token.trim(),
+  };
+  if (!normalizedConfig.token) {
+    throw new RemoteApiError(0, "invalid_token", "Enter the pairing token shown in Shekinah");
+  }
+
+  const health = await client.checkHealth(normalizedConfig.url);
+  if (!health.ok) {
+    throw new RemoteApiError(502, "invalid_health", "Shekinah returned an invalid health response");
+  }
+  if (health.api_version !== API_VERSION) {
+    throw new RemoteApiError(
+      0,
+      "unsupported_api_version",
+      `Unsupported Shekinah API version: ${String(health.api_version)}`,
+    );
+  }
+  const initialState = await client.fetchState(normalizedConfig);
+  return { config: normalizedConfig, initialState };
+}
+
 type FetchFunction = typeof fetch;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
