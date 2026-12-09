@@ -87,6 +87,9 @@ export async function verifyRemoteConnection(
   if (!health.ok) {
     throw new RemoteApiError(502, "invalid_health", "Shekinah returned an invalid health response");
   }
+  if (health.service.trim().toLowerCase() !== "shekinah") {
+    throw new RemoteApiError(502, "invalid_service", "That address did not respond as Shekinah");
+  }
   if (health.api_version !== API_VERSION) {
     throw new RemoteApiError(
       0,

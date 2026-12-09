@@ -255,6 +255,27 @@ test("rejects an unsupported API version before requesting state", async () => {
   assert.equal(stateRequests, 0);
 });
 
+test("rejects a different service before sending the bearer token", async () => {
+  let stateRequests = 0;
+  const client: RemoteApiClient = {
+    async checkHealth() {
+      return { ok: true, api_version: 1, service: "another-service", authenticated: false };
+    },
+    async fetchState() {
+      stateRequests += 1;
+      return state;
+    },
+    async sendCommand() {
+      return state;
+    },
+  };
+  await assert.rejects(
+    verifyRemoteConnection(client, { url: "http://192.168.1.20:47922", token: "secret-token" }),
+    (error: unknown) => error instanceof RemoteApiError && error.code === "invalid_service",
+  );
+  assert.equal(stateRequests, 0);
+});
+
 test("keeps authentication failures during pairing actionable", async () => {
   const client: RemoteApiClient = {
     async checkHealth() {

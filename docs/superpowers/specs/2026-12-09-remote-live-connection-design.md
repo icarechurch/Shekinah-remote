@@ -20,15 +20,15 @@ The remote currently uses mock pairing, mock service and cue data, and local-onl
 
 ### Desktop API
 
-- Keep the existing opt-in **Start Local Server** action bound to loopback as the default. Add a separate **Start LAN Server** action that listens on loopback plus discovered private IPv4 addresses, so another device on the same Wi-Fi can connect without binding to public or unrelated interfaces. Keep the existing port and per-start random bearer token.
-- Show the addresses for the selected listener mode in the pairing dialog together with the token. Do not silently enable the server at application startup or change the local-only default.
+- Keep the existing opt-in **Start Local Server** action bound to loopback as the default. Add a separate **Start LAN Server** action that listens on loopback plus discovered private IPv4 addresses on active Wi-Fi or Ethernet interfaces, so another device on the same LAN can connect. Exclude other interface types and public addresses. Keep the existing port and per-start random bearer token.
+- Show usable addresses for the selected listener mode in the pairing dialog together with the token. Omit loopback from LAN pairing URLs. Do not silently enable the server at application startup or change the local-only default.
 - Extend `/api/v1/state` with cue metadata needed by the current remote UI: cue ID, label, summary, and ordinal for the selected service item; include display metadata for the current live cue. Do not expose asset paths or other filesystem data.
 - Keep `output_safety_locked` read-only in the API. The remote displays the authoritative value, disables protected actions while locked, and reports server rejections; only Shekinah's existing local controls can change the lock.
 - Update the API documentation and server tests for LAN binding and cue metadata while preserving existing authorization, revision, and lock rejection behavior.
 
 ### Remote client
 
-- Pairing calls the public health endpoint, validates API version, then fetches authenticated state. Navigate to the control surface only after both succeed.
+- Pairing calls the public health endpoint, validates the Shekinah service identity and API version, then fetches authenticated state. Navigate to the control surface only after all checks succeed.
 - Keep the base URL and bearer token in memory for the active app session. Do not persist the token in browser storage or place it in a URL.
 - Use a typed `RemoteApiClient` interface with an HTTP adapter and fixture adapter. Keep UI components independent of `fetch`.
 - Replace mock project, service-order, cue, and output values with values mapped from the API snapshot. Keep only view preferences and the locally selected cue as client-side state.
@@ -38,12 +38,12 @@ The remote currently uses mock pairing, mock service and cue data, and local-onl
 
 ## Security and network boundaries
 
-The server remains opt-in and bearer-token protected. Local mode remains the default and binds only to loopback. LAN mode binds to loopback and discovered private IPv4 addresses; it does not bind to public interfaces. The token is generated per server start and held only in remote memory. No internet listener, account system, TLS setup, QR pairing, or filesystem operations are added. Existing CORS behavior remains necessary for the browser and Capacitor client.
+The server remains opt-in and bearer-token protected. Local mode remains the default and binds only to loopback. LAN mode adds private IPv4 addresses from active Wi-Fi or Ethernet interfaces and excludes other interface types and public addresses. The LAN pairing dialog omits the loopback listener. The token is generated per server start and held only in remote memory. No internet listener, account system, TLS setup, QR pairing, or filesystem operations are added. Existing CORS behavior remains necessary for the browser and Capacitor client.
 
 ## Acceptance criteria
 
 1. Shekinah can start and stop the remote server, and its pairing dialog shows each listening private IPv4 address plus the current token.
-2. The remote rejects an unreachable server, wrong token, or unsupported API version without entering a false connected state.
+2. The remote rejects an unreachable server, wrong token, non-Shekinah service, or unsupported API version without entering a false connected state or sending the bearer token to a mismatched service.
 3. A valid pair displays the real project, service order, selected cues, live cue, output mode, and safety-lock state.
 4. Selecting an item, taking the selected cue live, navigating, clearing output, blacking out, and restoring the live cue affect Shekinah and are reflected in the remote; the remote displays the Shekinah-owned safety lock without changing it.
 5. A second operator's state changes appear through polling. Stale commands refresh state, and disconnect/authentication errors remain visible and recoverable.

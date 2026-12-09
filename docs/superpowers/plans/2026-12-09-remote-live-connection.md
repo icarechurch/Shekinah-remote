@@ -13,7 +13,7 @@ Run CMake commands from the `../Shekinah` repository root. Run `npm` and `rg` co
 ## Global Constraints
 
 - Preserve the existing API version, bearer authorization, revision checks, and `409` stale-revision behavior.
-- The server remains opt-in. Local mode stays loopback-only and is the default; LAN mode binds loopback plus discovered private IPv4 addresses.
+- The server remains opt-in. Local mode stays loopback-only and is the default; LAN mode binds loopback plus discovered private IPv4 addresses on active Wi-Fi or Ethernet interfaces.
 - Keep pairing credentials in application memory only; never put the token in browser storage or a URL.
 - Do not expose asset paths, project file paths, or filesystem operations through the API.
 - Keep existing test coverage and CI jobs required; do not skip, focus, or weaken tests.
@@ -119,7 +119,7 @@ for (const auto& cue : views) {
 - [ ] Rebuild/rerun the targeted lanes; expected: pass.
 - [ ] Commit as `feat(remote): map desktop cue state into snapshots`.
 
-## Task 3: Listen on loopback and discovered private IPv4 addresses
+## Task 3: Listen on loopback and supported private LAN interfaces
 
 **Files:**
 - Modify: `../Shekinah/src/remote/include/shekinah/remote/remote_control_server.hpp`
@@ -128,7 +128,8 @@ for (const auto& cue : views) {
 
 **Interfaces:**
 - Replace the single `RemoteServerOptions.bind_address` with `std::vector<QHostAddress> bind_addresses`, defaulting to `{QHostAddress::LocalHost}` for existing tests and callers.
-- Add `RemoteControlServer::recommended_bind_addresses()` returning loopback plus deduplicated private IPv4 addresses from active interfaces.
+- Add `RemoteControlServer::recommended_bind_addresses()` returning loopback plus deduplicated private IPv4 addresses from active Wi-Fi or Ethernet interfaces.
+- Add and test the interface-type policy so virtual, loopback, and other interface types are excluded from LAN discovery.
 - Add `RemoteControlServer::listen_addresses()`; keep `port()` stable across listeners.
 - Store one `QTcpServer` per bind address and share socket request handling across them. If any listener fails to bind, close all listeners and report the original error.
 - Extend the test request helper with a `QHostAddress` argument defaulting to `QHostAddress::LocalHost`, so the same health assertion can target each listener.
@@ -144,7 +145,7 @@ struct RemoteServerOptions {
 - [ ] Add a deterministic test that starts on `127.0.0.1` and `127.0.0.2` using one ephemeral port, asserts both addresses are reported, and obtains health JSON through each listener.
 - [ ] Update the three existing aggregate initializers in `remote_control_server_test.cpp` to assign `bind_addresses`, `port`, and `token` in the new field order.
 - [ ] Build/run `shekinah_remote_tests`; expected: the new listener test fails because only one listener exists.
-- [ ] Implement address discovery using `QNetworkInterface::allInterfaces()`, requiring `IsUp` and `IsRunning`, excluding loopback interfaces, and retaining only RFC1918 IPv4 addresses plus loopback. Deduplicate addresses before binding.
+- [ ] Implement address discovery using `QNetworkInterface::allInterfaces()`, requiring a Wi-Fi or Ethernet interface that is `IsUp` and `IsRunning`, excluding loopback interfaces, and retaining only RFC1918 IPv4 addresses plus loopback. Deduplicate addresses before binding.
 - [ ] Create listeners on the same configured port. For port `0`, use the first listener's assigned port for every remaining address.
 - [ ] Rebuild/run the targeted remote lane; expected: pass, and `recommended_bind_addresses()` always contains loopback.
 - [ ] Commit as `feat(remote): listen on private LAN addresses`.
@@ -273,7 +274,7 @@ const verified = await verifyRemoteConnection(apiClient, config)
 setSession(verified)
 ```
 
-- [ ] Replace the mock timeout with the API handshake; show distinct, actionable messages for unreachable host, bad token (`401`), and unsupported API version.
+- [ ] Replace the mock timeout with the API handshake; verify the `shekinah` service identity before sending the token and show distinct, actionable messages for unreachable host, bad token (`401`), mismatched service, and unsupported API version.
 - [ ] Keep the submit button busy until completion and keep the pairing form visible after failure.
 - [ ] Initialize disconnected with blank credentials. On success, keep config and initial state in the provider's memory; on disconnect clear them. Do not read or write `sessionStorage`.
 - [ ] Run `npm run typecheck` and `npm run build`; expected: both pass with the initial connection flow using real HTTP.
@@ -460,9 +461,9 @@ cmake --build --preset windows-ucrt64-debug --target shekinah_hotspots --paralle
 
 Expected: app builds, test suites, and source-quality target pass in each applicable lane. Keep each test execution under the repository's 110-second lane target; diagnose any first failing command before rerunning.
 
-- [x] Remote checks passed: `npm test` (16/16), `npm run typecheck`, and `npm run build`.
-- [x] Targeted desktop checks passed: remote/UI build targets compiled and CTest `-R "remote|ui"` passed 8/8.
-- [x] Desktop debug and release app/test targets built. Full CTest passed in both configurations using two workers to keep each lane under 110 seconds: debug 326/326 in 74.10 seconds; release 326/326 in 89.94 seconds. The serial debug invocation was stopped at 208/326 after exceeding the 110-second lane target; all tests in that invocation had passed up to that point.
+- [x] Remote checks passed: `npm test` (17/17), `npm run typecheck`, and `npm run build`.
+- [x] Targeted desktop checks passed: remote/UI/app build targets compiled and CTest `-R "remote|ui"` passed 11/11.
+- [x] Desktop debug and release app/test targets built. Full CTest passed in both configurations using two workers to keep each lane under 110 seconds: debug 328/328 in 76.49 seconds; release 328/328 in 75.96 seconds. An earlier serial debug invocation was stopped at 208/326 after exceeding the 110-second lane target; the final full suites passed without filtering.
 - [x] Debug hotspot target completed. It reports four files over 500 LOC as advisory: `tests/media/audience_output_test.cpp`, `tests/ui/cue_grid_test.cpp`, `tests/ui/main_window_test.cpp`, and `tests/ui/project_session_output_test.cpp`.
 - [ ] Manual same-Wi-Fi phone/tablet pairing and live-operation check is **unverified** in this session. The code and automated API/listener tests passed; a device run is still needed to confirm the full network path. Verify live state, item selection, take-live, previous/next, clear, blackout, restore, read-only safety-lock state, and connection-loss reporting.
 - [x] `git diff --check` passed in both feature worktrees. The pre-existing `src/routeTree.gen.ts` change remains unstaged and untouched.
