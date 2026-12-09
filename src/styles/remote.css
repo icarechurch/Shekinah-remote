@@ -916,10 +916,10 @@
 }
 
 .toast {
-  position: fixed;
+  position: absolute;
   z-index: 60;
   left: 50%;
-  bottom: 78px;
+  top: 80px;
   display: flex;
   align-items: center;
   gap: 9px;
@@ -933,6 +933,7 @@
   box-shadow: 0 15px 40px #000a;
   font-size: 10px;
   transform: translateX(-50%);
+  pointer-events: none;
   animation: toast-in 0.25s ease-out;
 }
 
