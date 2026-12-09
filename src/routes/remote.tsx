@@ -23,6 +23,8 @@ function RemoteRoute() {
 
   return (
     <RemoteDashboard
+      config={session.config}
+      initialState={session.initialState}
       onDisconnect={() => {
         disconnect();
         void navigate({ to: "/", replace: true });

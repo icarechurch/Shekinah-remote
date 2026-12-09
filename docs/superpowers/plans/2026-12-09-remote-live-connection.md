@@ -286,6 +286,7 @@ setSession(verified)
 **Files:**
 - Modify: `src/features/remote/use-remote-controller.ts`
 - Modify: `src/features/remote/RemoteDashboard.tsx`
+- Modify: `src/features/remote/RemoteHeader.tsx`
 - Modify: `src/types/remote.ts`
 
 **Interfaces:**
@@ -312,20 +313,23 @@ useEffect(() => {
 }, [config])
 ```
 
-- [ ] Replace `INITIAL_REMOTE_STATE`, `MOCK_SERVICE_ITEMS`, and `MOCK_CUES` initialization with the passed snapshot.
-- [ ] Pass the verified session's config and initial state from `/remote` into `RemoteDashboard`.
-- [ ] Add a two-second poll that replaces server-owned state atomically only when `next.revision >= current.revision`, and retains only local view state (selected cue ID, open drawer, active mobile panel).
-- [ ] On poll failure, preserve the last snapshot and show reconnecting/error status; do not mark stale data connected.
-- [ ] Run `npm run typecheck` and `npm run build`; expected: controller compiles and polling is tied to the component lifecycle.
+- [x] Replace `INITIAL_REMOTE_STATE`, `MOCK_SERVICE_ITEMS`, and `MOCK_CUES` initialization with the passed snapshot.
+- [x] Pass the verified session's config and initial state from `/remote` into `RemoteDashboard`.
+- [x] Add a two-second poll that replaces server-owned state atomically only when `next.revision >= current.revision`, and retains only local view state (selected cue ID, open drawer, active mobile panel).
+- [x] On poll failure, preserve the last snapshot and show reconnecting/error status; do not mark stale data connected.
+- [x] Wire the current controls to revision-checked API commands and keep output safety read-only.
+- [x] Run `npm test`, `npm run typecheck`, `npm run build`, and `git diff --check`; all pass.
 - [ ] Commit as `feat(remote): synchronize live desktop state`.
 
-## Task 10: Send revision-checked presentation commands
+## Task 10: Harden revision-checked command handling
 
 **Files:**
 - Modify: `src/features/remote/use-remote-controller.ts`
 - Modify: `src/lib/remote-api.ts`
 
-- [ ] Implement an async dispatch function that sends the current `state.revision`, prevents duplicate in-flight actions, and replaces state from a successful response.
+- [ ] Expose pending command state and disable command controls while a request is in flight.
+- [ ] Verify command responses cannot overwrite a newer polled snapshot and that duplicate actions are ignored.
+- [ ] Add focused coverage for stale conflict refresh and ensure it never replays the failed command.
 - [ ] Use the following request envelope so every mutation carries the revision used by the command handler:
 
 ```ts
@@ -347,8 +351,8 @@ setServerState(next)
 
 - [ ] On HTTP `409`, fetch state once, replace the snapshot only if its revision is not older than the current revision, and show a stale-state toast; do not automatically replay the command.
 - [ ] On `401`, mark the connection invalid and provide a reconnect route. On `422` or `5xx`, show the server message and keep the last authoritative snapshot.
-- [ ] Run `npm run typecheck` and `npm run build`; expected: all control handlers use the typed command union.
-- [ ] Commit as `feat(remote): send revision-checked commands`.
+- [ ] Run `npm test`, `npm run typecheck`, and `npm run build`; expected: command failure paths remain recoverable.
+- [ ] Commit as `feat(remote): harden command recovery`.
 
 ## Task 11: Render actual service-order and selected cue data
 

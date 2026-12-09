@@ -39,6 +39,13 @@ export interface VerifiedRemoteSession {
   initialState: RemoteApiState;
 }
 
+export function preferRemoteSnapshot(
+  current: RemoteApiState,
+  next: RemoteApiState,
+): RemoteApiState {
+  return next.revision >= current.revision ? next : current;
+}
+
 export async function verifyRemoteConnection(
   client: RemoteApiClient,
   config: PairingConfig,

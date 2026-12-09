@@ -9,6 +9,7 @@ import {
   normalizeBaseUrl,
   RemoteApiError,
   verifyRemoteConnection,
+  preferRemoteSnapshot,
   type RemoteApiClient,
 } from "./remote-api.ts";
 
@@ -268,4 +269,11 @@ test("keeps authentication failures during pairing actionable", async () => {
     verifyRemoteConnection(client, { url: "http://192.168.1.20:47922", token: "wrong-token" }),
     (error: unknown) => error instanceof RemoteApiError && error.status === 401,
   );
+});
+
+test("an older poll response cannot replace a newer snapshot", () => {
+  const newer = { ...state, revision: 9 };
+  const older = { ...state, revision: 8, project_title: "Old snapshot" };
+  assert.equal(preferRemoteSnapshot(newer, older), newer);
+  assert.equal(preferRemoteSnapshot(older, newer), newer);
 });

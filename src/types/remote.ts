@@ -1,4 +1,4 @@
-export type ServiceItemKind = "PRESENTATION" | "SONG" | "BIBLE";
+export type ServiceItemKind = "PRESENTATION" | "SONG" | "BIBLE" | "SERMON" | "MEDIA";
 
 export interface ServiceItem {
   id: string;

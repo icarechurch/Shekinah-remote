@@ -1,22 +1,26 @@
-import { useEffect, useRef } from 'react'
-import { Toast } from '@/components/ui/Toast'
-import { registerHardwareBackHandler } from '@/lib/capacitor'
-import { CueGrid } from './CueGrid'
-import { MobileBottomNav } from './MobileBottomNav'
-import { OutputDrawer } from './OutputControls'
-import { ProgramMonitor } from './ProgramMonitor'
-import { RemoteHeader } from './RemoteHeader'
-import { ServiceOrderPanel } from './ServiceOrderPanel'
-import { TransportBar } from './TransportBar'
-import { useRemoteController } from './use-remote-controller'
+import { useEffect, useRef } from "react";
+import { Toast } from "@/components/ui/Toast";
+import { registerHardwareBackHandler } from "@/lib/capacitor";
+import { CueGrid } from "./CueGrid";
+import { MobileBottomNav } from "./MobileBottomNav";
+import { OutputDrawer } from "./OutputControls";
+import { ProgramMonitor } from "./ProgramMonitor";
+import { RemoteHeader } from "./RemoteHeader";
+import { ServiceOrderPanel } from "./ServiceOrderPanel";
+import { TransportBar } from "./TransportBar";
+import { useRemoteController } from "./use-remote-controller";
+import type { PairingConfig, RemoteApiState } from "@/types/remote";
 
 interface RemoteDashboardProps {
-  onDisconnect: () => void
+  config: PairingConfig;
+  initialState: RemoteApiState;
+  onDisconnect: () => void;
 }
 
-export function RemoteDashboard({ onDisconnect }: RemoteDashboardProps) {
+export function RemoteDashboard({ config, initialState, onDisconnect }: RemoteDashboardProps) {
   const {
     state,
+    connectionStatus,
     serviceItems,
     cues,
     selectedServiceItem,
@@ -29,42 +33,43 @@ export function RemoteDashboard({ onDisconnect }: RemoteDashboardProps) {
     navigateCue,
     takeLive,
     setOutputMode,
-    toggleLock,
+    clearText,
     setDrawerOpen,
     setMobilePanel,
-  } = useRemoteController()
+  } = useRemoteController(config, initialState);
 
-  const backHandlerRef = useRef<() => boolean>(() => false)
+  const backHandlerRef = useRef<() => boolean>(() => false);
   backHandlerRef.current = () => {
     if (state.drawerOpen) {
-      setDrawerOpen(false)
-      return true
+      setDrawerOpen(false);
+      return true;
     }
-    if (state.mobilePanel === 'order') {
-      setMobilePanel('program')
-      return true
+    if (state.mobilePanel === "order") {
+      setMobilePanel("program");
+      return true;
     }
-    return false
-  }
+    return false;
+  };
 
   useEffect(() => {
-    let cleanup = () => {}
+    let cleanup = () => {};
     void registerHardwareBackHandler(() => backHandlerRef.current()).then((dispose) => {
-      cleanup = dispose
-    })
+      cleanup = dispose;
+    });
 
     return () => {
-      cleanup()
-    }
-  }, [])
+      cleanup();
+    };
+  }, []);
 
-  const activeTitle = selectedServiceItem?.title ?? 'Goodness of God'
+  const activeTitle = selectedServiceItem?.title ?? "Goodness of God";
 
   return (
     <main className="dashboard">
       <RemoteHeader
         revision={state.revision}
         locked={state.locked}
+        connectionStatus={connectionStatus}
         onOpenOutput={() => setDrawerOpen(true)}
       />
 
@@ -119,12 +124,12 @@ export function RemoteDashboard({ onDisconnect }: RemoteDashboardProps) {
         mode={state.mode}
         locked={state.locked}
         onModeChange={(mode) => setOutputMode(mode, true)}
-        onToggleLock={toggleLock}
+        onClearText={clearText}
         onDisconnect={onDisconnect}
         onClose={() => setDrawerOpen(false)}
       />
 
       <Toast message={state.toast} revision={state.revision} />
     </main>
-  )
+  );
 }

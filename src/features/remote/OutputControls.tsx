@@ -1,25 +1,25 @@
-import { useState } from 'react'
-import { Icon } from '@/components/ui/Icon'
-import type { OutputMode } from '@/types/remote'
+import { useState } from "react";
+import { Icon } from "@/components/ui/Icon";
+import type { OutputMode } from "@/types/remote";
 
 interface OutputControlsProps {
-  mode: OutputMode
-  locked: boolean
-  onModeChange: (mode: OutputMode) => void
-  onToggleLock: () => void
-  onDisconnect: () => void
-  onClose: () => void
+  mode: OutputMode;
+  locked: boolean;
+  onModeChange: (mode: OutputMode) => void;
+  onClearText: () => void;
+  onDisconnect: () => void;
+  onClose: () => void;
 }
 
 export function OutputControls({
   mode,
   locked,
   onModeChange,
-  onToggleLock,
+  onClearText,
   onDisconnect,
   onClose,
 }: OutputControlsProps) {
-  const [confirmBlackout, setConfirmBlackout] = useState(false)
+  const [confirmBlackout, setConfirmBlackout] = useState(false);
 
   return (
     <aside className="output-panel panel">
@@ -29,27 +29,19 @@ export function OutputControls({
           <h2>Output safety</h2>
         </div>
         <div className="output-panel-actions">
-          <button
-            className="icon-button"
-            onClick={onToggleLock}
-            title={locked ? 'Unlock output controls' : 'Lock output controls'}
-            aria-label={locked ? 'Unlock output controls' : 'Lock output controls'}
-          >
-            <Icon name={locked ? 'lock' : 'unlock'} />
-          </button>
           <button className="icon-button" onClick={onClose} aria-label="Close output controls">
             <Icon name="x" />
           </button>
         </div>
       </div>
 
-      <div className={`safety-status ${locked ? 'locked' : ''}`}>
+      <div className={`safety-status ${locked ? "locked" : ""}`}>
         <span className="safety-icon">
-          <Icon name={locked ? 'lock' : 'unlock'} />
+          <Icon name={locked ? "lock" : "unlock"} />
         </span>
         <span>
           <small>OUTPUT SAFETY</small>
-          <strong>{locked ? 'Locked' : 'Unlocked'}</strong>
+          <strong>{locked ? "Locked" : "Unlocked"}</strong>
         </span>
         <i />
       </div>
@@ -61,8 +53,8 @@ export function OutputControls({
 
       <div className="output-actions">
         <button
-          className={mode === 'Clear' ? 'active' : ''}
-          onClick={() => !locked && onModeChange(mode === 'Clear' ? 'Cue' : 'Clear')}
+          className={mode === "Clear" ? "active" : ""}
+          onClick={() => !locked && onModeChange(mode === "Clear" ? "Cue" : "Clear")}
           disabled={locked}
         >
           <span>
@@ -72,7 +64,7 @@ export function OutputControls({
           <small>Hide all output</small>
         </button>
 
-        <button onClick={() => !locked && onModeChange('Clear')} disabled={locked}>
+        <button onClick={() => !locked && onClearText()} disabled={locked}>
           <span>
             <Icon name="layers" />
           </span>
@@ -82,15 +74,15 @@ export function OutputControls({
 
         {!confirmBlackout ? (
           <button
-            className={`blackout ${mode === 'Black' ? 'active' : ''}`}
+            className={`blackout ${mode === "Black" ? "active" : ""}`}
             onClick={() => !locked && setConfirmBlackout(true)}
             disabled={locked}
           >
             <span>
               <Icon name="power" />
             </span>
-            <b>{mode === 'Black' ? 'Restore output' : 'Blackout'}</b>
-            <small>{mode === 'Black' ? 'Return to program' : 'Cut all output'}</small>
+            <b>{mode === "Black" ? "Restore output" : "Blackout"}</b>
+            <small>{mode === "Black" ? "Return to program" : "Cut all output"}</small>
           </button>
         ) : (
           <div className="confirm-blackout">
@@ -100,8 +92,8 @@ export function OutputControls({
               <button onClick={() => setConfirmBlackout(false)}>Cancel</button>
               <button
                 onClick={() => {
-                  onModeChange(mode === 'Black' ? 'Cue' : 'Black')
-                  setConfirmBlackout(false)
+                  onModeChange(mode === "Black" ? "Cue" : "Black");
+                  setConfirmBlackout(false);
                 }}
               >
                 Confirm
@@ -120,15 +112,15 @@ export function OutputControls({
         </button>
       </div>
     </aside>
-  )
+  );
 }
 
 interface OutputDrawerProps extends OutputControlsProps {
-  open: boolean
+  open: boolean;
 }
 
 export function OutputDrawer({ open, ...controlsProps }: OutputDrawerProps) {
-  if (!open) return null
+  if (!open) return null;
 
   return (
     <div className="drawer-backdrop" onClick={controlsProps.onClose}>
@@ -136,5 +128,5 @@ export function OutputDrawer({ open, ...controlsProps }: OutputDrawerProps) {
         <OutputControls {...controlsProps} />
       </div>
     </div>
-  )
+  );
 }
