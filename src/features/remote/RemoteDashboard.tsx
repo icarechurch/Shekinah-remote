@@ -23,6 +23,8 @@ export function RemoteDashboard({ config, initialState, onDisconnect }: RemoteDa
     state,
     serverState,
     connectionStatus,
+    connectionError,
+    commandError,
     pendingCommand,
     nextCue,
     previousCue,
@@ -35,6 +37,8 @@ export function RemoteDashboard({ config, initialState, onDisconnect }: RemoteDa
     clearText,
     blackout,
     restoreOutput,
+    clearCommandError,
+    retryConnection,
     setDrawerOpen,
     setMobilePanel,
   } = useRemoteController(config, initialState);
@@ -47,7 +51,8 @@ export function RemoteDashboard({ config, initialState, onDisconnect }: RemoteDa
   const activeTitle =
     selectedServiceItem?.title ??
     (serverState.project_open ? "No item selected" : "No project open");
-  const commandsPending = pendingCommand !== null || !serverState.project_open;
+  const commandsPending =
+    pendingCommand !== null || !serverState.project_open || connectionStatus !== "connected";
 
   const backHandlerRef = useRef<() => boolean>(() => false);
   backHandlerRef.current = () => {
@@ -74,7 +79,9 @@ export function RemoteDashboard({ config, initialState, onDisconnect }: RemoteDa
   }, []);
 
   return (
-    <main className="dashboard">
+    <main
+      className={`dashboard ${connectionStatus !== "connected" || commandError ? "has-alert" : ""}`}
+    >
       <RemoteHeader
         revision={serverState.revision}
         locked={serverState.output_safety_locked}
@@ -83,6 +90,36 @@ export function RemoteDashboard({ config, initialState, onDisconnect }: RemoteDa
         projectOpen={serverState.project_open}
         onOpenOutput={() => setDrawerOpen(true)}
       />
+
+      {(connectionStatus !== "connected" || commandError) && (
+        <section className="connection-alert" role="alert">
+          <div>
+            <strong>
+              {connectionStatus === "error"
+                ? "Authentication expired"
+                : connectionStatus === "reconnecting"
+                  ? "Connection interrupted"
+                  : "Command needs attention"}
+            </strong>
+            <p>
+              {connectionStatus !== "connected" ? (connectionError ?? commandError) : commandError}
+            </p>
+          </div>
+          <div className="connection-alert-actions">
+            {connectionStatus === "error" ? (
+              <button className="reconnect" onClick={onDisconnect}>
+                Pair again
+              </button>
+            ) : connectionStatus === "reconnecting" ? (
+              <button className="reconnect" onClick={retryConnection}>
+                Retry connection
+              </button>
+            ) : (
+              <button onClick={clearCommandError}>Dismiss</button>
+            )}
+          </div>
+        </section>
+      )}
 
       <div className={`workspace show-${state.mobilePanel}`}>
         <ServiceOrderPanel
@@ -111,7 +148,7 @@ export function RemoteDashboard({ config, initialState, onDisconnect }: RemoteDa
             selectedCueId={selectedCueId || null}
             liveCueId={serverState.live_cue?.cue_id ?? null}
             programMode={serverState.program_mode}
-            disabled={!serverState.project_open || pendingCommand !== null}
+            disabled={commandsPending}
             onSelect={selectCue}
           />
 
@@ -144,7 +181,7 @@ export function RemoteDashboard({ config, initialState, onDisconnect }: RemoteDa
         projectOpen={serverState.project_open}
         showText={serverState.show_text}
         canRestore={Boolean(findLiveServiceItem(serverState.service_order, serverState.live_cue))}
-        pending={pendingCommand !== null}
+        pending={commandsPending}
         onClearScreen={clearScreen}
         onClearText={clearText}
         onBlackout={blackout}

@@ -310,6 +310,7 @@ test("a stale command refreshes state once without replaying the command", async
   assert.equal(commandCalls, 1);
   assert.equal(stateCalls, 1);
   assert.equal(result.conflict, true);
+  assert.equal(result.message, "Refresh the current state");
   assert.equal(result.state.revision, 9);
   assert.equal(result.state.project_title, "Refreshed");
 });
@@ -337,4 +338,37 @@ test("restore resolves only a live cue with a matching service-order item", () =
     findLiveServiceItem(state.service_order, { ...state.live_cue!, content_id: "missing" }),
     null,
   );
+});
+
+test("protected command rejection keeps the authoritative snapshot and server message", async () => {
+  let stateCalls = 0;
+  const client: RemoteApiClient = {
+    checkHealth: async () => ({
+      ok: true,
+      api_version: 1,
+      service: "Shekinah",
+      authenticated: false,
+    }),
+    fetchState: async () => {
+      stateCalls += 1;
+      return state;
+    },
+    sendCommand: async () => {
+      throw new RemoteApiError(422, "command_rejected", "Output safety is locked");
+    },
+  };
+
+  await assert.rejects(
+    executeRemoteCommand(
+      client,
+      { url: "http://192.168.1.20:47922", token: "pairing-token" },
+      { type: "blackout" },
+      state,
+    ),
+    (error: unknown) =>
+      error instanceof RemoteApiError &&
+      error.status === 422 &&
+      error.message === "Output safety is locked",
+  );
+  assert.equal(stateCalls, 0);
 });

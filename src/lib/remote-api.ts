@@ -52,17 +52,21 @@ export async function executeRemoteCommand(
   command: RemoteCommand,
   currentState: RemoteApiState,
   signal?: AbortSignal,
-): Promise<{ state: RemoteApiState; conflict: boolean }> {
+): Promise<{ state: RemoteApiState; conflict: boolean; message: string | null }> {
   try {
     const state = await client.sendCommand(config, command, currentState.revision, signal);
-    return { state, conflict: false };
+    return { state, conflict: false, message: null };
   } catch (error) {
     if (!(error instanceof RemoteApiError) || error.status !== 409) throw error;
     try {
       const refreshed = await client.fetchState(config, signal);
-      return { state: preferRemoteSnapshot(currentState, refreshed), conflict: true };
+      return {
+        state: preferRemoteSnapshot(currentState, refreshed),
+        conflict: true,
+        message: error.message,
+      };
     } catch {
-      return { state: currentState, conflict: true };
+      return { state: currentState, conflict: true, message: error.message };
     }
   }
 }

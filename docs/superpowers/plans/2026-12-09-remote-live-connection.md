@@ -404,11 +404,11 @@ setServerState(next)
 - Modify: `src/features/remote/RemoteHeader.tsx`
 - Modify: `src/features/remote/RemoteDashboard.tsx`
 
-- [ ] Show connected/reconnecting/error status with the latest server revision in the header.
-- [ ] Preserve the last known program state during temporary network loss and show a persistent reconnect action; send the user back to pairing after `401`.
-- [ ] Display API error messages for `409`, `422`, and `5xx` without changing the displayed state optimistically.
-- [ ] Run `npm run typecheck` and `npm run build`; expected: all four failure cases remain visible and recoverable.
-- [ ] Commit as `feat(remote): show connection and command errors`.
+- [x] Show connected/reconnecting/error status with the latest server revision in the header.
+- [x] Preserve the last known program state during temporary network loss and show a persistent reconnect action; send the user back to pairing after `401`.
+- [x] Display API error messages for `409`, `422`, and `5xx` without changing the displayed state optimistically.
+- [x] Run `npm test`, `npm run typecheck`, and `npm run build`; all pass.
+- [x] Commit as `feat(remote): show connection and command errors`.
 
 ## Task 15: Remove frontend mock mode
 

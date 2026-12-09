@@ -27,7 +27,7 @@ export function RemoteHeader({
         <BrandLogo compact />
       </div>
       <div className="mobile-project">
-        <span>
+        <span className={`connection-status status-${connectionStatus}`}>
           <i /> {statusLabel} <b>·</b> REV {revision}
         </span>
         <strong>{projectOpen ? projectTitle : "No project open"}</strong>

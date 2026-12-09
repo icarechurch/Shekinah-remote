@@ -69,42 +69,60 @@ export function useRemoteController(config: PairingConfig, initialState: RemoteA
     "connected",
   );
   const [connectionError, setConnectionError] = useState<string | null>(null);
+  const [commandError, setCommandError] = useState<string | null>(null);
   const [pendingCommand, setPendingCommand] = useState<RemoteCommand["type"] | null>(null);
   const [toast, setToast] = useState("");
   const [drawerOpen, setDrawerOpenState] = useState(false);
   const [mobilePanel, setMobilePanelState] = useState<MobilePanel>("program");
   const commandInFlight = useRef(false);
   const commandAbort = useRef<AbortController | null>(null);
+  const authenticationInvalid = useRef(false);
+  const retryPoll = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     let active = true;
     let timer = 0;
     let pollAbort: AbortController | null = null;
+    let inFlight = false;
 
     const poll = async () => {
+      if (inFlight) return;
+      inFlight = true;
       pollAbort = new AbortController();
       try {
         const next = await remoteApiClient.fetchState(config, pollAbort.signal);
         if (active) {
           setServerState((current) => preferRemoteSnapshot(current, next));
-          setConnectionStatus("connected");
-          setConnectionError(null);
+          if (!authenticationInvalid.current) {
+            setConnectionStatus("connected");
+            setConnectionError(null);
+          }
         }
       } catch (error) {
         if (active && !pollAbort.signal.aborted) {
+          if (error instanceof RemoteApiError && error.status === 401) {
+            authenticationInvalid.current = true;
+          }
           setConnectionStatus(
             error instanceof RemoteApiError && error.status === 401 ? "error" : "reconnecting",
           );
           setConnectionError(errorMessage(error));
         }
       } finally {
+        inFlight = false;
         if (active) timer = window.setTimeout(() => void poll(), 2000);
       }
     };
 
+    retryPoll.current = () => {
+      if (inFlight) return;
+      window.clearTimeout(timer);
+      void poll();
+    };
     timer = window.setTimeout(() => void poll(), 2000);
     return () => {
       active = false;
+      retryPoll.current = null;
       window.clearTimeout(timer);
       pollAbort?.abort();
     };
@@ -176,6 +194,7 @@ export function useRemoteController(config: PairingConfig, initialState: RemoteA
       const abort = new AbortController();
       commandAbort.current = abort;
       setPendingCommand(command.type);
+      setCommandError(null);
       void triggerHaptic(haptic);
       try {
         const result = await executeRemoteCommand(
@@ -187,16 +206,20 @@ export function useRemoteController(config: PairingConfig, initialState: RemoteA
         );
         setServerState((current) => preferRemoteSnapshot(current, result.state));
         if (result.conflict) {
-          setToast("Shekinah changed. State refreshed; try the command again.");
+          const message = result.message ?? "Shekinah changed. State refreshed; try again.";
+          setCommandError(message);
+          setToast(message);
         } else {
-          setConnectionStatus("connected");
+          if (!authenticationInvalid.current) setConnectionStatus("connected");
           setConnectionError(null);
+          setCommandError(null);
           setToast(message);
         }
       } catch (error) {
         const message = errorMessage(error);
-        setConnectionError(message);
+        setCommandError(message);
         if (error instanceof RemoteApiError && error.status === 401) {
+          authenticationInvalid.current = true;
           setConnectionStatus("error");
         }
         setToast(message);
@@ -268,6 +291,7 @@ export function useRemoteController(config: PairingConfig, initialState: RemoteA
     );
   }, [dispatchCommand, serverState.live_cue, serverState.service_order]);
   const setDrawerOpen = useCallback((open: boolean) => setDrawerOpenState(open), []);
+  const retryConnection = useCallback(() => retryPoll.current?.(), []);
   const setMobilePanel = useCallback((panel: MobilePanel) => {
     setMobilePanelState(panel);
     setDrawerOpenState(false);
@@ -278,6 +302,7 @@ export function useRemoteController(config: PairingConfig, initialState: RemoteA
     serverState,
     connectionStatus,
     connectionError,
+    commandError,
     pendingCommand,
     serviceItems,
     cues,
@@ -295,6 +320,8 @@ export function useRemoteController(config: PairingConfig, initialState: RemoteA
     clearText,
     blackout,
     restoreOutput,
+    clearCommandError: () => setCommandError(null),
+    retryConnection,
     setDrawerOpen,
     setMobilePanel,
   };
