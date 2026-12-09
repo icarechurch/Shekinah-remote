@@ -4,7 +4,7 @@
 
 **Goal:** Connect the Shekinah Remote app to a Shekinah desktop server from another device on the same Wi-Fi and operate the real presentation state.
 
-**Architecture:** Keep the desktop's opt-in, token-authenticated HTTP API. Extend its snapshot with selected/live cue display metadata, add safe private-IPv4 listeners and an output-safety command, then replace the remote's mock session/controller with a typed API client, verified pairing, polling, and revision-checked commands.
+**Architecture:** Keep the desktop's opt-in, token-authenticated HTTP API. Preserve loopback-only local mode as the default and add an explicit LAN mode using private IPv4 listeners. Extend its snapshot with selected/live cue display metadata, then connect the remote through a typed `RemoteApiClient` boundary, verified pairing, polling, and revision-checked commands. Shekinah remains the sole owner of output-safety lock changes.
 
 **Tech Stack:** C++20, Qt 6 Network/Widgets, Catch2 and CTest in `../Shekinah`; React 19, TypeScript, TanStack Start, Vite, Capacitor in this repository.
 
@@ -13,12 +13,14 @@ Run CMake commands from the `../Shekinah` repository root. Run `npm` and `rg` co
 ## Global Constraints
 
 - Preserve the existing API version, bearer authorization, revision checks, and `409` stale-revision behavior.
-- The server remains opt-in and binds only to loopback plus discovered private IPv4 addresses.
+- The server remains opt-in. Local mode stays loopback-only and is the default; LAN mode binds loopback plus discovered private IPv4 addresses.
 - Keep pairing credentials in application memory only; never put the token in browser storage or a URL.
 - Do not expose asset paths, project file paths, or filesystem operations through the API.
 - Keep existing test coverage and CI jobs required; do not skip, focus, or weaken tests.
 - Run the smallest affected check after each change, then the full relevant local gates before completion.
 - Keep each commit coherent and include its corresponding tests or documentation when they belong to that concern.
+- The remote may display `output_safety_locked` and disable protected commands, but it must not add a lock-setting API command or remote toggle.
+- UI components consume a typed `RemoteApiClient`; provide HTTP and fixture adapters, and prevent older poll responses from replacing newer revisions.
 - Preserve the pre-existing unstaged `src/routeTree.gen.ts` change in this repository.
 
 ---
@@ -33,7 +35,7 @@ Run CMake commands from the `../Shekinah` repository root. Run `npm` and `rg` co
 - `src/ui/app/main_window_program_status.cpp` — cache live cue display metadata when presentation state changes.
 - `src/ui/app/include/shekinah/ui/main_window.hpp` — live-cue display cache.
 - `src/ui/widgets/cue_grid/include/shekinah/ui/cue_grid_widget.hpp` — read-only access to current cue views for the API snapshot.
-- `tests/remote/remote_control_server_test.cpp` — API serialization, listener, auth, revision, and lock-command coverage.
+- `tests/remote/remote_control_server_test.cpp` — API serialization, listener, authentication, revision, and lock-rejection coverage.
 - `tests/ui/cue_grid_test.cpp` — read-only cue-view accessor coverage.
 - `tests/ui/main_window_test.cpp` — desktop menu behavior coverage.
 - `docs/remote-control.md` — API and LAN pairing contract.
@@ -147,66 +149,47 @@ struct RemoteServerOptions {
 - [ ] Rebuild/run the targeted remote lane; expected: pass, and `recommended_bind_addresses()` always contains loopback.
 - [ ] Commit as `feat(remote): listen on private LAN addresses`.
 
-## Task 4: Show reachable URLs in the desktop pairing dialog
+## Task 4: Add an explicit LAN start action and show its URLs
 
 **Files:**
 - Modify: `../Shekinah/src/ui/app/main_window_remote.cpp`
 
 **Interfaces:**
-- Start the server with `RemoteControlServer::recommended_bind_addresses()`.
-- Format one base URL per listener as `http://<IPv4>:<port>` and show those URLs plus the token in **Remote Control → Show Pairing Token**.
-- Rename the start action to **Start LAN Server** and update its status-bar message to describe the listening private addresses.
+- Preserve **Start Local Server**, which continues to use `{QHostAddress::LocalHost}` by default.
+- Add a separate **Start LAN Server** action that passes `RemoteControlServer::recommended_bind_addresses()`.
+- Format one base URL per listener as `http://<IPv4>:<port>` and show those URLs plus the token in **Remote Control → Show Pairing Token**. Clearly identify whether the running server is local-only or LAN-enabled.
 
 - [ ] Run `cmake --build --preset windows-ucrt64-debug --target shekinah_ui_tests shekinah_app --parallel 2`; expected: existing menu and application tests pass before the pairing-dialog change.
 - [ ] Pass the recommended addresses in `RemoteServerOptions` and build a `QStringList` from `listen_addresses()` for the dialog body. Keep the server opt-in and preserve the existing token generation.
-- [ ] Update the existing main-window menu test to expect `Start LAN Server`.
+- [ ] Update main-window menu tests to assert both start actions and that local start remains loopback-only by default.
 - [ ] Rebuild and run `ctest --test-dir build/windows-ucrt64-debug -R ui --output-on-failure`; expected: pass. Verify each formatted URL and the bearer token are visible during the final manual pairing check.
-- [ ] Commit as `feat(ui): show LAN pairing addresses`.
+- [ ] Commit as `feat(ui): add explicit LAN pairing action`.
 
-## Task 5: Add the authenticated output safety lock command
-
-**Files:**
-- Modify: `../Shekinah/src/remote/include/shekinah/remote/remote_control_server.hpp`
-- Modify: `../Shekinah/src/remote/remote_control_server.cpp`
-- Modify: `../Shekinah/src/ui/app/main_window_remote.cpp`
-- Test: `../Shekinah/tests/remote/remote_control_server_test.cpp`
-
-**Interfaces:**
-- Add `RemoteCommandKind::set_output_safety_locked` and `bool locked{false}` to `RemoteCommand`.
-- Accept `{"type":"set_output_safety_locked","locked":true}` with optional `expected_revision`; reject a missing/non-boolean `locked` value as `invalid_command`.
-- Execute via `PresentationControlCoordinator::output_safety().set_locked(command.locked)` and increment `remote_revision_`.
-
-```json
-{"type":"set_output_safety_locked","locked":true,"expected_revision":12}
-```
-
-- [ ] Add tests that an authenticated command changes the lock snapshot and revision, a stale revision is rejected without changing the lock, and a missing/non-boolean `locked` value is rejected.
-- [ ] Build/run the remote lane; expected: new command tests fail before parser/handler support.
-- [ ] Parse the exact command shape, preserve authorization/revision checks, execute the setter, and return the resulting snapshot.
-- [ ] Rebuild and rerun the remote test lane; expected: pass.
-- [ ] Commit as `feat(remote): allow remote output safety control`.
-
-## Task 6: Publish the completed desktop API contract
+## Task 5: Publish the completed desktop API contract
 
 **Files:**
 - Modify: `../Shekinah/docs/remote-control.md`
 
-- [ ] Update the start/pair section to describe the opt-in loopback/private-IPv4 listeners and the list of URLs shown with the current token.
-- [ ] Rename the menu action from **Start Local Server** to **Start LAN Server** in the documented pairing steps.
-- [ ] Document `selected_item_cues`, live cue display fields, and the `set_output_safety_locked` request/response while retaining the existing API version and error shapes.
+- [ ] Document **Start Local Server** (loopback-only and default) and **Start LAN Server** (loopback plus discovered private IPv4) as separate opt-in actions; describe the URLs and token shown for the selected mode.
+- [ ] Document `selected_item_cues` and live cue display fields without asset paths.
+- [ ] State that `output_safety_locked` is read-only remotely, and retain the current server-side rejection behavior for protected clear/blackout commands.
+- [ ] Preserve the existing API version and error shapes.
 - [ ] Run `git diff --check` in `../Shekinah`; expected: no whitespace errors.
 - [ ] Commit as `docs(remote): document LAN pairing contract`.
 
-## Task 7: Define the TypeScript API model and request client
+## Task 6: Define the TypeScript API model and HTTP client boundary
 
 **Files:**
 - Modify: `src/types/remote.ts` (add API types without removing the existing UI types in this commit)
 - Create: `src/lib/remote-api.ts`
+- Create: `src/lib/remote-api.test.ts`
+- Modify: `package.json`
 
 **Interfaces:**
 - Define `RemoteApiState`, `RemoteCue`, `RemoteLiveCue`, `RemoteServiceOrderItem`, and the discriminated `RemoteCommand` union matching the C++ JSON contract.
-- Export `normalizeBaseUrl`, `checkRemoteHealth`, `fetchRemoteState`, and `sendRemoteCommand`.
-- Add `expected_revision` in `sendRemoteCommand` from the supplied current state revision.
+- Define a `RemoteApiClient` interface; export its HTTP implementation plus `normalizeBaseUrl`.
+- Keep URL health checks public and require bearer authorization for state and commands.
+- Add `expected_revision` in the command request from the supplied current state revision.
 
 ```ts
 export interface RemoteCue {
@@ -250,13 +233,24 @@ export type RemoteCommand =
   | { type: 'select_service_item'; service_order_item_id: string }
   | { type: 'take_live'; service_order_item_id: string; cue_id: string }
   | { type: 'previous' | 'next' | 'clear_screen' | 'clear_text_layer' | 'blackout' }
-  | { type: 'set_output_safety_locked'; locked: boolean }
 ```
 
-- [ ] Add the API types and implement each request with JSON response parsing, bearer authorization only for state/commands, a five-second request timeout, and a typed error carrying HTTP status/code/message. Define `sendRemoteCommand(baseUrl, token, command, expectedRevision): Promise<RemoteApiState>`.
+- [ ] First write Node built-in tests against a local HTTP fixture for health, bearer auth, state parsing, command revision envelopes, HTTP errors, and timeout behavior; run them and confirm they fail because the client does not exist.
+- [ ] Add the API types and implement each request with JSON response parsing, bearer authorization only for state/commands, a five-second request timeout, and a typed error carrying HTTP status/code/message. Define an interface that can be implemented without UI dependencies.
+- [ ] Add a bounded `npm test` script compatible with Node 22 in `.mise.toml`; run the tests and confirm they pass.
 - [ ] Run `npm run typecheck`; expected: existing consumers remain unchanged and typecheck passes.
 - [ ] Run `npm run build`; expected: API module compiles.
 - [ ] Commit as `feat(remote): add typed Shekinah API client`.
+
+## Task 7: Add a fixture client and API contract tests
+
+**Files:**
+- Create: `src/lib/fixture-remote-api.ts`
+- Modify: `src/lib/remote-api.test.ts`
+
+- [ ] Add a contract test for a fixture adapter implementing the same `RemoteApiClient` interface. Keep fixture state visibly isolated from production pairing.
+- [ ] Implement the deterministic fixture adapter and run its tests, the HTTP client tests, and `npm run typecheck`; expected: both clients satisfy the shared interface.
+- [ ] Commit as `test(remote): cover API client contract and fixture adapter`.
 
 ## Task 8: Make pairing verify the server before accepting the session
 
@@ -273,10 +267,10 @@ export type RemoteCommand =
 
 ```ts
 const baseUrl = normalizeBaseUrl(config.url)
-const health = await checkRemoteHealth(baseUrl)
+const health = await apiClient.checkHealth(baseUrl)
 if (health.api_version !== 1) throw new Error('Unsupported Shekinah API version')
 const normalizedConfig = { ...config, url: baseUrl }
-const initialState = await fetchRemoteState(normalizedConfig)
+const initialState = await apiClient.fetchState(normalizedConfig)
 setSession({ config: normalizedConfig, initialState })
 ```
 
@@ -297,7 +291,7 @@ setSession({ config: normalizedConfig, initialState })
 
 **Interfaces:**
 - Initialize controller data from the verified `RemoteApiState` passed by the session context through `useRemoteController(config, initialState)`.
-- Poll `fetchRemoteState(config)` every two seconds without overlapping requests; cancel pending work on unmount/disconnect.
+- Poll `apiClient.fetchState(config)` every two seconds without overlapping requests; cancel pending work on unmount/disconnect.
 - Expose `connectionStatus: 'connected' | 'reconnecting' | 'error'` and `connectionError: string | null`.
 
 ```ts
@@ -306,8 +300,8 @@ useEffect(() => {
   let timer: number
   const poll = async () => {
     try {
-      const next = await fetchRemoteState(config)
-      if (active) setServerState(next)
+      const next = await apiClient.fetchState(config)
+      if (active) setServerState((current) => next.revision >= current.revision ? next : current)
     } catch (error) {
       if (active) setConnectionError(toMessage(error))
     } finally {
@@ -320,7 +314,7 @@ useEffect(() => {
 ```
 
 - [ ] Replace `INITIAL_REMOTE_STATE`, `MOCK_SERVICE_ITEMS`, and `MOCK_CUES` initialization with the passed snapshot.
-- [ ] Add a two-second poll that replaces server-owned state atomically and retains only local view state (selected cue index, open drawer, active mobile panel).
+- [ ] Add a two-second poll that replaces server-owned state atomically only when `next.revision >= current.revision`, and retains only local view state (selected cue ID, open drawer, active mobile panel).
 - [ ] On poll failure, preserve the last snapshot and show reconnecting/error status; do not mark stale data connected.
 - [ ] Run `npm run typecheck` and `npm run build`; expected: controller compiles and polling is tied to the component lifecycle.
 - [ ] Commit as `feat(remote): synchronize live desktop state`.
@@ -335,7 +329,7 @@ useEffect(() => {
 - [ ] Use the following request envelope so every mutation carries the revision used by the command handler:
 
 ```ts
-const next = await sendRemoteCommand(config.url, config.token, command, serverState.revision)
+const next = await apiClient.sendCommand(config, command, serverState.revision)
 setServerState(next)
 ```
 
@@ -349,10 +343,9 @@ setServerState(next)
 { type: 'clear_screen' }
 { type: 'clear_text_layer' }
 { type: 'blackout' }
-{ type: 'set_output_safety_locked', locked: !state.output_safety_locked }
 ```
 
-- [ ] On HTTP `409`, fetch state once, replace the snapshot, and show a stale-state toast; do not automatically replay the command.
+- [ ] On HTTP `409`, fetch state once, replace the snapshot only if its revision is not older than the current revision, and show a stale-state toast; do not automatically replay the command.
 - [ ] On `401`, mark the connection invalid and provide a reconnect route. On `422` or `5xx`, show the server message and keep the last authoritative snapshot.
 - [ ] Run `npm run typecheck` and `npm run build`; expected: all control handlers use the typed command union.
 - [ ] Commit as `feat(remote): send revision-checked commands`.
@@ -394,12 +387,12 @@ setServerState(next)
 - Modify: `src/features/remote/RemoteHeader.tsx`
 - Modify: `src/features/remote/RemoteDashboard.tsx`
 
-- [ ] Derive lock state from `output_safety_locked`; the lock button sends `set_output_safety_locked` and never toggles client-only state.
-- [ ] Wire clear screen, clear text layer, and blackout to their exact commands. Disable destructive controls when the server says the lock is active.
+- [ ] Derive lock state from `output_safety_locked` and display it as a read-only Shekinah safety status. Do not add a remote lock button or command.
+- [ ] Wire clear screen, clear text layer, and blackout to their exact commands. Disable protected destructive controls when the server says the lock is active and still handle a server `422` response.
 - [ ] Restore output by sending `take_live` for the current live item/cue; do not emulate restoration by locally setting mode to `cue`.
 - [ ] Render “text hidden” when `program_mode === 'cue' && show_text === false`; do not map clear-text-layer to `program_mode: 'clear'`.
-- [ ] Run `npm run typecheck` and `npm run build`; expected: output controls reflect the server lock and the API alone changes output state.
-- [ ] Commit as `feat(remote): connect output safety controls`.
+- [ ] Run `npm run typecheck` and `npm run build`; expected: output controls reflect the server lock and only Shekinah can change its state.
+- [ ] Commit as `feat(remote): reflect output safety state`.
 
 ## Task 14: Add visible recoverable connection and command errors
 
@@ -434,6 +427,7 @@ setServerState(next)
 - [ ] Run remote checks:
 
 ```powershell
+npm test
 npm run typecheck
 npm run build
 ```
@@ -461,5 +455,5 @@ cmake --build --preset windows-ucrt64-debug --target shekinah_hotspots --paralle
 
 Expected: app builds, test suites, and source-quality target pass in each applicable lane. Keep each test execution under the repository's 110-second lane target; diagnose any first failing command before rerunning.
 
-- [ ] On a phone/tablet connected to the same Wi-Fi, start **Remote Control → Start LAN Server** in Shekinah, enter one displayed URL and the token, then verify live state, item selection, take-live, previous/next, clear, blackout, restore, and safety-lock changes. Stop the desktop server and verify the remote reports loss of connection. If device/network access is unavailable, record the exact manual check as unverified rather than claiming it passed.
+- [ ] On a phone/tablet connected to the same Wi-Fi, start **Remote Control → Start LAN Server** in Shekinah, enter one displayed URL and the token, then verify live state, item selection, take-live, previous/next, clear, blackout, and restore. Verify the remote displays the Shekinah-owned safety-lock state. Stop the desktop server and verify the remote reports loss of connection. If device/network access is unavailable, record the exact manual check as unverified rather than claiming it passed.
 - [ ] Run `git diff --check` in both repositories and inspect both `git status --short`; expected: no whitespace errors and only task files are changed. Confirm the pre-existing route-tree edit remains untouched.
