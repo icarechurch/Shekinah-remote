@@ -4,7 +4,7 @@ import type { AddressInfo } from "node:net";
 import { test } from "node:test";
 import type { RemoteApiState } from "../types/remote.ts";
 import { createFixtureRemoteApiClient } from "./fixture-remote-api.ts";
-import { findLiveCueIndex, resolveSelectedCueId } from "./remote-view.ts";
+import { findLiveCueIndex, findLiveServiceItem, resolveSelectedCueId } from "./remote-view.ts";
 import {
   createHttpRemoteApiClient,
   executeRemoteCommand,
@@ -328,4 +328,13 @@ test("transport cue neighbors only use a live cue from the selected content", ()
   assert.equal(findLiveCueIndex(state.selected_item_cues, state.live_cue, "song-1"), 0);
   assert.equal(findLiveCueIndex(state.selected_item_cues, state.live_cue, "other-song"), -1);
   assert.equal(findLiveCueIndex(state.selected_item_cues, null, "song-1"), -1);
+});
+
+test("restore resolves only a live cue with a matching service-order item", () => {
+  assert.equal(findLiveServiceItem(state.service_order, state.live_cue)?.id, "item-1");
+  assert.equal(findLiveServiceItem(state.service_order, null), null);
+  assert.equal(
+    findLiveServiceItem(state.service_order, { ...state.live_cue!, content_id: "missing" }),
+    null,
+  );
 });

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { Toast } from "@/components/ui/Toast";
 import { registerHardwareBackHandler } from "@/lib/capacitor";
+import { findLiveServiceItem } from "@/lib/remote-view";
 import { CueGrid } from "./CueGrid";
 import { MobileBottomNav } from "./MobileBottomNav";
 import { OutputDrawer } from "./OutputControls";
@@ -30,8 +31,10 @@ export function RemoteDashboard({ config, initialState, onDisconnect }: RemoteDa
     selectCue,
     navigateCue,
     takeLive,
-    setOutputMode,
+    clearScreen,
     clearText,
+    blackout,
+    restoreOutput,
     setDrawerOpen,
     setMobilePanel,
   } = useRemoteController(config, initialState);
@@ -73,8 +76,8 @@ export function RemoteDashboard({ config, initialState, onDisconnect }: RemoteDa
   return (
     <main className="dashboard">
       <RemoteHeader
-        revision={state.revision}
-        locked={state.locked}
+        revision={serverState.revision}
+        locked={serverState.output_safety_locked}
         connectionStatus={connectionStatus}
         projectTitle={serverState.project_title}
         projectOpen={serverState.project_open}
@@ -136,12 +139,16 @@ export function RemoteDashboard({ config, initialState, onDisconnect }: RemoteDa
 
       <OutputDrawer
         open={state.drawerOpen}
-        mode={state.mode}
-        locked={state.locked}
+        programMode={serverState.program_mode}
+        locked={serverState.output_safety_locked}
         projectOpen={serverState.project_open}
+        showText={serverState.show_text}
+        canRestore={Boolean(findLiveServiceItem(serverState.service_order, serverState.live_cue))}
         pending={pendingCommand !== null}
-        onModeChange={(mode) => setOutputMode(mode, true)}
+        onClearScreen={clearScreen}
         onClearText={clearText}
+        onBlackout={blackout}
+        onRestore={restoreOutput}
         onDisconnect={onDisconnect}
         onClose={() => setDrawerOpen(false)}
       />

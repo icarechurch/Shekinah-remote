@@ -1,4 +1,12 @@
-import type { RemoteCue, RemoteLiveCue } from "../types/remote.ts";
+import type { RemoteCue, RemoteLiveCue, RemoteServiceOrderItem } from "../types/remote.ts";
+
+export function findLiveServiceItem(
+  serviceOrder: readonly RemoteServiceOrderItem[],
+  liveCue: RemoteLiveCue | null,
+): RemoteServiceOrderItem | null {
+  if (!liveCue) return null;
+  return serviceOrder.find((item) => item.content_id === liveCue.content_id) ?? null;
+}
 
 export function findLiveCueIndex(
   cues: readonly RemoteCue[],

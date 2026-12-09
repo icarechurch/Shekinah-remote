@@ -852,6 +852,17 @@
   border-color: var(--danger);
 }
 
+.output-actions > button.restore {
+  margin-top: 10px;
+  border-color: #34554e;
+  background: #151d1a;
+}
+
+.output-actions > button.restore > span {
+  color: #8ccbb3;
+  background: #1d302a;
+}
+
 .confirm-blackout {
   margin-top: 10px;
   padding: 13px;

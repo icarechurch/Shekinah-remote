@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { triggerHaptic, type HapticKind } from "@/lib/capacitor";
-import { findLiveCueIndex, resolveSelectedCueId } from "@/lib/remote-view";
+import { findLiveCueIndex, findLiveServiceItem, resolveSelectedCueId } from "@/lib/remote-view";
 import {
   createHttpRemoteApiClient,
   executeRemoteCommand,
@@ -250,35 +250,23 @@ export function useRemoteController(config: PairingConfig, initialState: RemoteA
     );
   }, [dispatchCommand, selectedCueData, selectedServiceItem]);
 
-  const setOutputMode = useCallback(
-    (nextMode: OutputMode, closeDrawer = false) => {
-      if (closeDrawer) setDrawerOpenState(false);
-      if (nextMode === "Clear") {
-        void dispatchCommand({ type: "clear_screen" }, "Screen cleared");
-      } else if (nextMode === "Black") {
-        void dispatchCommand({ type: "blackout" }, "Blackout command sent", "warning");
-      } else if (serverState.live_cue) {
-        const item = serverState.service_order.find(
-          (serviceItem) => serviceItem.content_id === serverState.live_cue?.content_id,
-        );
-        if (item) {
-          void dispatchCommand(
-            {
-              type: "take_live",
-              service_order_item_id: item.id,
-              cue_id: serverState.live_cue.cue_id,
-            },
-            "Output restored",
-          );
-        }
-      }
-    },
-    [dispatchCommand, serverState],
-  );
-
+  const clearScreen = useCallback(() => {
+    void dispatchCommand({ type: "clear_screen" }, "Screen cleared");
+  }, [dispatchCommand]);
   const clearText = useCallback(() => {
     void dispatchCommand({ type: "clear_text_layer" }, "Text layer cleared");
   }, [dispatchCommand]);
+  const blackout = useCallback(() => {
+    void dispatchCommand({ type: "blackout" }, "Blackout command sent", "warning");
+  }, [dispatchCommand]);
+  const restoreOutput = useCallback(() => {
+    const item = findLiveServiceItem(serverState.service_order, serverState.live_cue);
+    if (!item || !serverState.live_cue) return;
+    void dispatchCommand(
+      { type: "take_live", service_order_item_id: item.id, cue_id: serverState.live_cue.cue_id },
+      "Output restored",
+    );
+  }, [dispatchCommand, serverState.live_cue, serverState.service_order]);
   const setDrawerOpen = useCallback((open: boolean) => setDrawerOpenState(open), []);
   const setMobilePanel = useCallback((panel: MobilePanel) => {
     setMobilePanelState(panel);
@@ -303,8 +291,10 @@ export function useRemoteController(config: PairingConfig, initialState: RemoteA
     selectCue,
     navigateCue,
     takeLive,
-    setOutputMode,
+    clearScreen,
     clearText,
+    blackout,
+    restoreOutput,
     setDrawerOpen,
     setMobilePanel,
   };

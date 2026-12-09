@@ -391,12 +391,12 @@ setServerState(next)
 - Modify: `src/features/remote/RemoteHeader.tsx`
 - Modify: `src/features/remote/RemoteDashboard.tsx`
 
-- [ ] Derive lock state from `output_safety_locked` and display it as a read-only Shekinah safety status. Do not add a remote lock button or command.
-- [ ] Wire clear screen, clear text layer, and blackout to their exact commands. Disable protected destructive controls when the server says the lock is active and still handle a server `422` response.
-- [ ] Restore output by sending `take_live` for the current live item/cue; do not emulate restoration by locally setting mode to `cue`.
-- [ ] Render “text hidden” when `program_mode === 'cue' && show_text === false`; do not map clear-text-layer to `program_mode: 'clear'`.
-- [ ] Run `npm run typecheck` and `npm run build`; expected: output controls reflect the server lock and only Shekinah can change its state.
-- [ ] Commit as `feat(remote): reflect output safety state`.
+- [x] Derive lock state from `output_safety_locked` and display it as a read-only Shekinah safety status. Do not add a remote lock button or command.
+- [x] Wire clear screen, clear text layer, and blackout to their exact commands. Disable protected destructive controls when the server says the lock is active and still handle a server `422` response.
+- [x] Restore output by sending `take_live` for the current live item/cue; do not emulate restoration by locally setting mode to `cue`.
+- [x] Render “text hidden” when `program_mode === 'cue' && show_text === false`; do not map clear-text-layer to `program_mode: 'clear'`.
+- [x] Run `npm test`, `npm run typecheck`, and `npm run build`; all pass.
+- [x] Commit as `feat(remote): reflect output safety state`.
 
 ## Task 14: Add visible recoverable connection and command errors
 

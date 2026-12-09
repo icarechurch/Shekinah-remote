@@ -1,25 +1,32 @@
 import { useState } from "react";
 import { Icon } from "@/components/ui/Icon";
-import type { OutputMode } from "@/types/remote";
 
 interface OutputControlsProps {
-  mode: OutputMode;
+  programMode: "cue" | "clear" | "black";
   locked: boolean;
   projectOpen: boolean;
+  showText: boolean;
+  canRestore: boolean;
   pending: boolean;
-  onModeChange: (mode: OutputMode) => void;
+  onClearScreen: () => void;
   onClearText: () => void;
+  onBlackout: () => void;
+  onRestore: () => void;
   onDisconnect: () => void;
   onClose: () => void;
 }
 
 export function OutputControls({
-  mode,
+  programMode,
   locked,
   projectOpen,
+  showText,
+  canRestore,
   pending,
-  onModeChange,
+  onClearScreen,
   onClearText,
+  onBlackout,
+  onRestore,
   onDisconnect,
   onClose,
 }: OutputControlsProps) {
@@ -44,7 +51,7 @@ export function OutputControls({
           <Icon name={locked ? "lock" : "unlock"} />
         </span>
         <span>
-          <small>OUTPUT SAFETY</small>
+          <small>OUTPUT SAFETY · SHEKINAH</small>
           <strong>{locked ? "Locked" : "Unlocked"}</strong>
         </span>
         <i />
@@ -57,9 +64,9 @@ export function OutputControls({
 
       <div className="output-actions">
         <button
-          className={mode === "Clear" ? "active" : ""}
-          onClick={() => !locked && onModeChange(mode === "Clear" ? "Cue" : "Clear")}
-          disabled={!projectOpen || locked || pending}
+          className={programMode === "clear" ? "active" : ""}
+          onClick={onClearScreen}
+          disabled={!projectOpen || locked || pending || programMode === "clear"}
         >
           <span>
             <Icon name="slash" />
@@ -68,28 +75,25 @@ export function OutputControls({
           <small>Hide all output</small>
         </button>
 
-        <button
-          onClick={() => !locked && projectOpen && onClearText()}
-          disabled={!projectOpen || locked || pending}
-        >
+        <button onClick={onClearText} disabled={!projectOpen || locked || pending || !showText}>
           <span>
             <Icon name="layers" />
           </span>
           <b>Clear text layer</b>
-          <small>Keep background</small>
+          <small>{showText ? "Keep background" : "Text is already hidden"}</small>
         </button>
 
         {!confirmBlackout ? (
           <button
-            className={`blackout ${mode === "Black" ? "active" : ""}`}
-            onClick={() => !locked && setConfirmBlackout(true)}
-            disabled={!projectOpen || locked || pending}
+            className={`blackout ${programMode === "black" ? "active" : ""}`}
+            onClick={() => setConfirmBlackout(true)}
+            disabled={!projectOpen || locked || pending || programMode === "black"}
           >
             <span>
               <Icon name="power" />
             </span>
-            <b>{mode === "Black" ? "Restore output" : "Blackout"}</b>
-            <small>{mode === "Black" ? "Return to program" : "Cut all output"}</small>
+            <b>{programMode === "black" ? "Blackout active" : "Blackout"}</b>
+            <small>Cut all output</small>
           </button>
         ) : (
           <div className="confirm-blackout">
@@ -102,7 +106,7 @@ export function OutputControls({
               <button
                 disabled={!projectOpen || locked || pending}
                 onClick={() => {
-                  onModeChange(mode === "Black" ? "Cue" : "Black");
+                  onBlackout();
                   setConfirmBlackout(false);
                 }}
               >
@@ -111,11 +115,25 @@ export function OutputControls({
             </div>
           </div>
         )}
+
+        {programMode !== "cue" && (
+          <button
+            className="restore"
+            onClick={onRestore}
+            disabled={!projectOpen || pending || !canRestore}
+          >
+            <span>
+              <Icon name="refresh" />
+            </span>
+            <b>Restore output</b>
+            <small>{canRestore ? "Take the current live cue again" : "No current live cue"}</small>
+          </button>
+        )}
       </div>
 
       <div className="safety-footer">
         <p className="safety-note">
-          <Icon name="shield" size={15} /> Commands are authorized by Shekinah.
+          <Icon name="shield" size={15} /> Output safety is read only and managed in Shekinah.
         </p>
         <button className="reconnect" onClick={onDisconnect}>
           <Icon name="refresh" size={14} /> <span>Reconnect</span>
