@@ -1,14 +1,15 @@
-import { Icon } from '@/components/ui/Icon'
+import { Icon } from "@/components/ui/Icon";
 
 interface TransportBarProps {
-  previousLabel: string
-  selectedLabel: string
-  nextLabel: string
-  canPrevious: boolean
-  canNext: boolean
-  onPrevious: () => void
-  onTakeLive: () => void
-  onNext: () => void
+  previousLabel: string;
+  selectedLabel: string;
+  nextLabel: string;
+  canPrevious: boolean;
+  canNext: boolean;
+  commandsPending: boolean;
+  onPrevious: () => void;
+  onTakeLive: () => void;
+  onNext: () => void;
 }
 
 export function TransportBar({
@@ -17,13 +18,14 @@ export function TransportBar({
   nextLabel,
   canPrevious,
   canNext,
+  commandsPending,
   onPrevious,
   onTakeLive,
   onNext,
 }: TransportBarProps) {
   return (
     <div className="navigation">
-      <button onClick={onPrevious} disabled={!canPrevious}>
+      <button onClick={onPrevious} disabled={!canPrevious || commandsPending}>
         <Icon name="arrow-left" />
         <span>
           <small>PREVIOUS</small>
@@ -31,7 +33,7 @@ export function TransportBar({
         </span>
       </button>
 
-      <button className="take-live" onClick={onTakeLive}>
+      <button className="take-live" onClick={onTakeLive} disabled={commandsPending}>
         <Icon name="bolt" />
         <span>
           <small>TAKE LIVE</small>
@@ -39,7 +41,7 @@ export function TransportBar({
         </span>
       </button>
 
-      <button onClick={onNext} disabled={!canNext}>
+      <button onClick={onNext} disabled={!canNext || commandsPending}>
         <span>
           <small>NEXT</small>
           {nextLabel}
@@ -47,5 +49,5 @@ export function TransportBar({
         <Icon name="arrow-right" />
       </button>
     </div>
-  )
+  );
 }

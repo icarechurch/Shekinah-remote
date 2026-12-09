@@ -46,6 +46,27 @@ export function preferRemoteSnapshot(
   return next.revision >= current.revision ? next : current;
 }
 
+export async function executeRemoteCommand(
+  client: RemoteApiClient,
+  config: PairingConfig,
+  command: RemoteCommand,
+  currentState: RemoteApiState,
+  signal?: AbortSignal,
+): Promise<{ state: RemoteApiState; conflict: boolean }> {
+  try {
+    const state = await client.sendCommand(config, command, currentState.revision, signal);
+    return { state, conflict: false };
+  } catch (error) {
+    if (!(error instanceof RemoteApiError) || error.status !== 409) throw error;
+    try {
+      const refreshed = await client.fetchState(config, signal);
+      return { state: preferRemoteSnapshot(currentState, refreshed), conflict: true };
+    } catch {
+      return { state: currentState, conflict: true };
+    }
+  }
+}
+
 export async function verifyRemoteConnection(
   client: RemoteApiClient,
   config: PairingConfig,

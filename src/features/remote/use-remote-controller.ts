@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { triggerHaptic, type HapticKind } from "@/lib/capacitor";
-import { createHttpRemoteApiClient, preferRemoteSnapshot, RemoteApiError } from "@/lib/remote-api";
+import {
+  createHttpRemoteApiClient,
+  executeRemoteCommand,
+  preferRemoteSnapshot,
+  RemoteApiError,
+} from "@/lib/remote-api";
 import type {
   Cue,
   MobilePanel,
@@ -62,6 +67,7 @@ export function useRemoteController(config: PairingConfig, initialState: RemoteA
     "connected",
   );
   const [connectionError, setConnectionError] = useState<string | null>(null);
+  const [pendingCommand, setPendingCommand] = useState<RemoteCommand["type"] | null>(null);
   const [toast, setToast] = useState("");
   const [drawerOpen, setDrawerOpenState] = useState(false);
   const [mobilePanel, setMobilePanelState] = useState<MobilePanel>("program");
@@ -155,38 +161,35 @@ export function useRemoteController(config: PairingConfig, initialState: RemoteA
       commandInFlight.current = true;
       const abort = new AbortController();
       commandAbort.current = abort;
+      setPendingCommand(command.type);
       void triggerHaptic(haptic);
       try {
-        const next = await remoteApiClient.sendCommand(
+        const result = await executeRemoteCommand(
+          remoteApiClient,
           config,
           command,
-          serverState.revision,
+          serverState,
           abort.signal,
         );
-        setServerState((current) => preferRemoteSnapshot(current, next));
-        setConnectionStatus("connected");
-        setConnectionError(null);
-        setToast(message);
-      } catch (error) {
-        if (error instanceof RemoteApiError && error.status === 409) {
-          try {
-            const refreshed = await remoteApiClient.fetchState(config);
-            setServerState((current) => preferRemoteSnapshot(current, refreshed));
-          } catch {
-            // Retain the last known snapshot; polling will retry.
-          }
+        setServerState((current) => preferRemoteSnapshot(current, result.state));
+        if (result.conflict) {
           setToast("Shekinah changed. State refreshed; try the command again.");
         } else {
-          const message = errorMessage(error);
-          setConnectionError(message);
-          if (error instanceof RemoteApiError && error.status === 401) {
-            setConnectionStatus("error");
-          }
+          setConnectionStatus("connected");
+          setConnectionError(null);
           setToast(message);
         }
+      } catch (error) {
+        const message = errorMessage(error);
+        setConnectionError(message);
+        if (error instanceof RemoteApiError && error.status === 401) {
+          setConnectionStatus("error");
+        }
+        setToast(message);
       } finally {
         commandInFlight.current = false;
         commandAbort.current = null;
+        setPendingCommand(null);
       }
     },
     [config, serverState.revision],
@@ -274,6 +277,7 @@ export function useRemoteController(config: PairingConfig, initialState: RemoteA
     serverState,
     connectionStatus,
     connectionError,
+    pendingCommand,
     serviceItems,
     cues,
     selectedServiceItem,

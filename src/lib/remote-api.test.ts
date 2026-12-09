@@ -6,6 +6,7 @@ import type { RemoteApiState } from "../types/remote.ts";
 import { createFixtureRemoteApiClient } from "./fixture-remote-api.ts";
 import {
   createHttpRemoteApiClient,
+  executeRemoteCommand,
   normalizeBaseUrl,
   RemoteApiError,
   verifyRemoteConnection,
@@ -276,4 +277,38 @@ test("an older poll response cannot replace a newer snapshot", () => {
   const older = { ...state, revision: 8, project_title: "Old snapshot" };
   assert.equal(preferRemoteSnapshot(newer, older), newer);
   assert.equal(preferRemoteSnapshot(older, newer), newer);
+});
+
+test("a stale command refreshes state once without replaying the command", async () => {
+  let commandCalls = 0;
+  let stateCalls = 0;
+  const client: RemoteApiClient = {
+    checkHealth: async () => ({
+      ok: true,
+      api_version: 1,
+      service: "Shekinah",
+      authenticated: false,
+    }),
+    fetchState: async () => {
+      stateCalls += 1;
+      return { ...state, revision: 9, project_title: "Refreshed" };
+    },
+    sendCommand: async () => {
+      commandCalls += 1;
+      throw new RemoteApiError(409, "revision_conflict", "Refresh the current state");
+    },
+  };
+
+  const result = await executeRemoteCommand(
+    client,
+    { url: "http://192.168.1.20:47922", token: "pairing-token" },
+    { type: "next" },
+    state,
+  );
+
+  assert.equal(commandCalls, 1);
+  assert.equal(stateCalls, 1);
+  assert.equal(result.conflict, true);
+  assert.equal(result.state.revision, 9);
+  assert.equal(result.state.project_title, "Refreshed");
 });

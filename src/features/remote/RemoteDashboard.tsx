@@ -21,6 +21,7 @@ export function RemoteDashboard({ config, initialState, onDisconnect }: RemoteDa
   const {
     state,
     connectionStatus,
+    pendingCommand,
     serviceItems,
     cues,
     selectedServiceItem,
@@ -79,6 +80,7 @@ export function RemoteDashboard({ config, initialState, onDisconnect }: RemoteDa
           selectedId={state.selectedItem}
           liveId={state.liveItem}
           cueCount={cues.length}
+          commandsPending={pendingCommand !== null}
           onSelect={selectItem}
         />
 
@@ -105,6 +107,7 @@ export function RemoteDashboard({ config, initialState, onDisconnect }: RemoteDa
             nextLabel={nextCue.label}
             canPrevious={state.liveCue > 0}
             canNext={state.liveCue < cues.length - 1}
+            commandsPending={pendingCommand !== null}
             onPrevious={() => navigateCue(-1)}
             onTakeLive={takeLive}
             onNext={() => navigateCue(1)}
@@ -123,6 +126,7 @@ export function RemoteDashboard({ config, initialState, onDisconnect }: RemoteDa
         open={state.drawerOpen}
         mode={state.mode}
         locked={state.locked}
+        pending={pendingCommand !== null}
         onModeChange={(mode) => setOutputMode(mode, true)}
         onClearText={clearText}
         onDisconnect={onDisconnect}

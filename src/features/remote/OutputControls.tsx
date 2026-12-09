@@ -5,6 +5,7 @@ import type { OutputMode } from "@/types/remote";
 interface OutputControlsProps {
   mode: OutputMode;
   locked: boolean;
+  pending: boolean;
   onModeChange: (mode: OutputMode) => void;
   onClearText: () => void;
   onDisconnect: () => void;
@@ -14,6 +15,7 @@ interface OutputControlsProps {
 export function OutputControls({
   mode,
   locked,
+  pending,
   onModeChange,
   onClearText,
   onDisconnect,
@@ -55,7 +57,7 @@ export function OutputControls({
         <button
           className={mode === "Clear" ? "active" : ""}
           onClick={() => !locked && onModeChange(mode === "Clear" ? "Cue" : "Clear")}
-          disabled={locked}
+          disabled={locked || pending}
         >
           <span>
             <Icon name="slash" />
@@ -64,7 +66,7 @@ export function OutputControls({
           <small>Hide all output</small>
         </button>
 
-        <button onClick={() => !locked && onClearText()} disabled={locked}>
+        <button onClick={() => !locked && onClearText()} disabled={locked || pending}>
           <span>
             <Icon name="layers" />
           </span>
@@ -76,7 +78,7 @@ export function OutputControls({
           <button
             className={`blackout ${mode === "Black" ? "active" : ""}`}
             onClick={() => !locked && setConfirmBlackout(true)}
-            disabled={locked}
+            disabled={locked || pending}
           >
             <span>
               <Icon name="power" />
@@ -89,8 +91,11 @@ export function OutputControls({
             <strong>Confirm blackout?</strong>
             <small>This immediately cuts the main output.</small>
             <div>
-              <button onClick={() => setConfirmBlackout(false)}>Cancel</button>
+              <button onClick={() => setConfirmBlackout(false)} disabled={pending}>
+                Cancel
+              </button>
               <button
+                disabled={locked || pending}
                 onClick={() => {
                   onModeChange(mode === "Black" ? "Cue" : "Black");
                   setConfirmBlackout(false);

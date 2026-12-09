@@ -327,9 +327,9 @@ useEffect(() => {
 - Modify: `src/features/remote/use-remote-controller.ts`
 - Modify: `src/lib/remote-api.ts`
 
-- [ ] Expose pending command state and disable command controls while a request is in flight.
-- [ ] Verify command responses cannot overwrite a newer polled snapshot and that duplicate actions are ignored.
-- [ ] Add focused coverage for stale conflict refresh and ensure it never replays the failed command.
+- [x] Expose pending command state and disable command controls while a request is in flight.
+- [x] Verify command responses cannot overwrite a newer polled snapshot and that duplicate actions are ignored.
+- [x] Add focused coverage for stale conflict refresh and ensure it never replays the failed command.
 - [ ] Use the following request envelope so every mutation carries the revision used by the command handler:
 
 ```ts
@@ -349,9 +349,9 @@ setServerState(next)
 { type: 'blackout' }
 ```
 
-- [ ] On HTTP `409`, fetch state once, replace the snapshot only if its revision is not older than the current revision, and show a stale-state toast; do not automatically replay the command.
-- [ ] On `401`, mark the connection invalid and provide a reconnect route. On `422` or `5xx`, show the server message and keep the last authoritative snapshot.
-- [ ] Run `npm test`, `npm run typecheck`, and `npm run build`; expected: command failure paths remain recoverable.
+- [x] On HTTP `409`, fetch state once, replace the snapshot only if its revision is not older than the current revision, and show a stale-state toast; do not automatically replay the command.
+- [x] On `401`, mark the connection invalid and provide a reconnect route. On `422` or `5xx`, show the server message and keep the last authoritative snapshot.
+- [x] Run `npm test`, `npm run typecheck`, and `npm run build`; all pass.
 - [ ] Commit as `feat(remote): harden command recovery`.
 
 ## Task 11: Render actual service-order and selected cue data
