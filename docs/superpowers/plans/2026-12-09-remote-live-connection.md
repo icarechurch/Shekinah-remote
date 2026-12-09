@@ -199,10 +199,13 @@ export interface RemoteCue {
   number: number
 }
 
-export interface RemoteLiveCue extends RemoteCue {
+export interface RemoteLiveCue {
   content_kind: 'song' | 'sermon' | 'media'
   content_id: string
   cue_id: string
+  label: string
+  summary: string
+  number: number
 }
 
 export interface RemoteServiceOrderItem {

@@ -1,0 +1,173 @@
+import assert from "node:assert/strict";
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import type { AddressInfo } from "node:net";
+import { test } from "node:test";
+import type { RemoteApiState } from "../types/remote.ts";
+import { createHttpRemoteApiClient, normalizeBaseUrl, RemoteApiError } from "./remote-api.ts";
+
+const state: RemoteApiState = {
+  revision: 8,
+  project_open: true,
+  project_title: "Sunday",
+  active_playlist_id: "playlist-1",
+  service_order: [
+    {
+      id: "item-1",
+      title: "Welcome",
+      content_kind: "song",
+      content_id: "song-1",
+      slide_count: 2,
+      is_live: true,
+    },
+  ],
+  selected_item_id: "item-1",
+  selected_item_cues: [{ id: "cue-1", label: "Verse", summary: "First line", number: 1 }],
+  program_mode: "cue",
+  live_cue: {
+    content_kind: "song",
+    content_id: "song-1",
+    cue_id: "cue-1",
+    label: "Verse",
+    summary: "First line",
+    number: 1,
+  },
+  show_background: true,
+  show_text: true,
+  output_safety_locked: false,
+};
+
+async function withHttpServer(
+  handler: (request: IncomingMessage, response: ServerResponse) => void,
+  run: (baseUrl: string) => Promise<void>,
+) {
+  const server = createServer(handler);
+  await new Promise<void>((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  const address = server.address() as AddressInfo;
+  try {
+    await run(`http://127.0.0.1:${address.port}`);
+  } finally {
+    await new Promise<void>((resolve, reject) => {
+      server.close((error) => (error ? reject(error) : resolve()));
+    });
+  }
+}
+
+function sendJson(response: ServerResponse, status: number, body: unknown) {
+  response.writeHead(status, { "content-type": "application/json" });
+  response.end(JSON.stringify(body));
+}
+
+test("normalizes a root URL and rejects URLs outside the API origin", () => {
+  assert.equal(normalizeBaseUrl(" http://192.168.1.20:47922/ "), "http://192.168.1.20:47922");
+  assert.throws(() => normalizeBaseUrl("http://user:pass@192.168.1.20:47922"));
+  assert.throws(() => normalizeBaseUrl("http://192.168.1.20:47922/other"));
+});
+
+test("checks public health without sending an authorization header", async () => {
+  const client = createHttpRemoteApiClient();
+  await withHttpServer(
+    (request, response) => {
+      assert.equal(request.url, "/api/v1/health");
+      assert.equal(request.headers.authorization, undefined);
+      sendJson(response, 200, {
+        ok: true,
+        api_version: 1,
+        service: "shekinah",
+        authenticated: false,
+      });
+    },
+    async (baseUrl) => {
+      assert.deepEqual(await client.checkHealth(baseUrl), {
+        ok: true,
+        api_version: 1,
+        service: "shekinah",
+        authenticated: false,
+      });
+    },
+  );
+});
+
+test("fetches state with bearer authorization and parses the snapshot", async () => {
+  const client = createHttpRemoteApiClient();
+  await withHttpServer(
+    (request, response) => {
+      assert.equal(request.url, "/api/v1/state");
+      assert.equal(request.headers.authorization, "Bearer secret-token");
+      sendJson(response, 200, { ok: true, api_version: 1, state });
+    },
+    async (baseUrl) => {
+      assert.deepEqual(await client.fetchState({ url: baseUrl, token: "secret-token" }), state);
+    },
+  );
+});
+
+test("sends a revision-checked command and returns the resulting snapshot", async () => {
+  const client = createHttpRemoteApiClient();
+  let requestBody = "";
+  await withHttpServer(
+    (request, response) => {
+      assert.equal(request.url, "/api/v1/commands");
+      assert.equal(request.headers.authorization, "Bearer secret-token");
+      request.setEncoding("utf8");
+      request.on("data", (chunk: string) => (requestBody += chunk));
+      request.on("end", () => sendJson(response, 200, { ok: true, api_version: 1, state }));
+    },
+    async (baseUrl) => {
+      assert.deepEqual(
+        await client.sendCommand(
+          { url: baseUrl, token: "secret-token" },
+          { type: "next" },
+          state.revision,
+        ),
+        state,
+      );
+    },
+  );
+  assert.deepEqual(JSON.parse(requestBody), { type: "next", expected_revision: 8 });
+});
+
+test("preserves Shekinah HTTP error codes and messages", async () => {
+  const client = createHttpRemoteApiClient();
+  await withHttpServer(
+    (_request, response) => {
+      sendJson(response, 401, {
+        ok: false,
+        api_version: 1,
+        error: { code: "unauthorized", message: "A valid remote access token is required" },
+      });
+    },
+    async (baseUrl) => {
+      await assert.rejects(
+        client.fetchState({ url: baseUrl, token: "wrong-token" }),
+        (error: unknown) => {
+          assert.ok(error instanceof RemoteApiError);
+          assert.equal(error.status, 401);
+          assert.equal(error.code, "unauthorized");
+          assert.equal(error.message, "A valid remote access token is required");
+          return true;
+        },
+      );
+    },
+  );
+});
+
+test("aborts requests that exceed the configured timeout", async () => {
+  const client = createHttpRemoteApiClient(
+    ((_input: RequestInfo | URL, init?: RequestInit) =>
+      new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () =>
+          reject(new DOMException("Aborted", "AbortError")),
+        );
+      })) as typeof fetch,
+    10,
+  );
+  await assert.rejects(client.checkHealth("http://127.0.0.1:47922"), (error: unknown) => {
+    assert.ok(error instanceof RemoteApiError);
+    assert.equal(error.code, "request_timeout");
+    assert.equal(error.status, 0);
+    return true;
+  });
+});
