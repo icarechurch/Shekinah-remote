@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { triggerHaptic, type HapticKind } from "@/lib/capacitor";
 import { findLiveCueIndex, findLiveServiceItem, resolveSelectedCueId } from "@/lib/remote-view";
 import {
@@ -7,46 +7,9 @@ import {
   preferRemoteSnapshot,
   RemoteApiError,
 } from "@/lib/remote-api";
-import type {
-  Cue,
-  MobilePanel,
-  OutputMode,
-  PairingConfig,
-  RemoteApiState,
-  RemoteCommand,
-  RemoteCue,
-  RemoteLiveCue,
-  RemoteSessionState,
-  ServiceItem,
-} from "@/types/remote";
+import type { MobilePanel, PairingConfig, RemoteApiState, RemoteCommand } from "@/types/remote";
 
 const remoteApiClient = createHttpRemoteApiClient();
-const EMPTY_CUE: Cue = { id: "", label: "No cue", lines: ["", ""] };
-
-function modeFromSnapshot(snapshot: RemoteApiState): OutputMode {
-  if (snapshot.program_mode === "black") return "Black";
-  if (snapshot.program_mode === "clear") return "Clear";
-  return "Cue";
-}
-
-function cueFromApi(cue: RemoteCue | RemoteLiveCue | null): Cue {
-  if (!cue) return EMPTY_CUE;
-  const [firstLine = "", ...remainingLines] = cue.summary.split(/\r?\n/);
-  return {
-    id: "id" in cue ? cue.id : cue.cue_id,
-    label: cue.label,
-    lines: [firstLine, remainingLines.join(" ")],
-  };
-}
-
-function serviceItemFromApi(item: RemoteApiState["service_order"][number]): ServiceItem {
-  return {
-    id: item.id,
-    title: item.title,
-    kind: item.content_kind.toUpperCase() as ServiceItem["kind"],
-    slides: item.slide_count,
-  };
-}
 
 function initialCueId(snapshot: RemoteApiState): string {
   const selectedItem = snapshot.service_order.find((item) => item.id === snapshot.selected_item_id);
@@ -149,18 +112,10 @@ export function useRemoteController(config: PairingConfig, initialState: RemoteA
     if (resolvedId !== selectedCueId) setSelectedCueId(resolvedId);
   }, [selectedCueId, serverState]);
 
-  const serviceItems = useMemo(
-    () => serverState.service_order.map(serviceItemFromApi),
-    [serverState],
+  const selectedServiceItem = serverState.service_order.find(
+    (item) => item.id === serverState.selected_item_id,
   );
-  const selectedServiceItem = serviceItems.find((item) => item.id === serverState.selected_item_id);
-  const cues = useMemo(() => serverState.selected_item_cues.map(cueFromApi), [serverState]);
-  const selectedCueIndex = Math.max(
-    0,
-    cues.findIndex((cue) => cue.id === selectedCueId),
-  );
-  const selectedCueData = cues.find((cue) => cue.id === selectedCueId) ?? EMPTY_CUE;
-  const liveCue = cueFromApi(serverState.live_cue);
+  const selectedCueData = serverState.selected_item_cues.find((cue) => cue.id === selectedCueId);
   const selectedItemContentId = serverState.service_order.find(
     (item) => item.id === serverState.selected_item_id,
   )?.content_id;
@@ -169,19 +124,12 @@ export function useRemoteController(config: PairingConfig, initialState: RemoteA
     serverState.live_cue,
     selectedItemContentId ?? null,
   );
-  const nextCue = liveCueIndex >= 0 ? (cues[liveCueIndex + 1] ?? EMPTY_CUE) : EMPTY_CUE;
-  const previousCue = liveCueIndex > 0 ? (cues[liveCueIndex - 1] ?? EMPTY_CUE) : EMPTY_CUE;
-  const liveItem = serverState.service_order.find((item) => item.is_live)?.id ?? "";
-  const mode = modeFromSnapshot(serverState);
+  const nextCue =
+    liveCueIndex >= 0 ? (serverState.selected_item_cues[liveCueIndex + 1] ?? null) : null;
+  const previousCue =
+    liveCueIndex > 0 ? (serverState.selected_item_cues[liveCueIndex - 1] ?? null) : null;
 
-  const state: RemoteSessionState = {
-    selectedItem: serverState.selected_item_id ?? "",
-    liveItem,
-    selectedCue: selectedCueIndex,
-    liveCue: Math.max(0, liveCueIndex),
-    mode,
-    locked: serverState.output_safety_locked,
-    revision: serverState.revision,
+  const state = {
     toast,
     drawerOpen,
     mobilePanel,
@@ -261,7 +209,7 @@ export function useRemoteController(config: PairingConfig, initialState: RemoteA
   );
 
   const takeLive = useCallback(() => {
-    if (!selectedServiceItem || !selectedCueData.id) return;
+    if (!selectedServiceItem || !selectedCueData) return;
     void dispatchCommand(
       {
         type: "take_live",
@@ -304,13 +252,8 @@ export function useRemoteController(config: PairingConfig, initialState: RemoteA
     connectionError,
     commandError,
     pendingCommand,
-    serviceItems,
-    cues,
-    selectedServiceItem,
-    liveCue,
     nextCue,
     previousCue,
-    selectedCueData,
     selectedCueId,
     selectItem,
     selectCue,

@@ -1,20 +1,3 @@
-export type ServiceItemKind = "PRESENTATION" | "SONG" | "BIBLE" | "SERMON" | "MEDIA";
-
-export interface ServiceItem {
-  id: string;
-  title: string;
-  kind: ServiceItemKind;
-  slides: number;
-}
-
-export interface Cue {
-  id: string;
-  label: string;
-  lines: readonly [string, string];
-}
-
-export type OutputMode = "Cue" | "Clear" | "Black";
-
 export type MobilePanel = "order" | "program";
 
 export interface PairingConfig {
@@ -73,16 +56,3 @@ export type RemoteCommand =
   | { type: "select_service_item"; service_order_item_id: string }
   | { type: "take_live"; service_order_item_id: string; cue_id: string }
   | { type: "previous" | "next" | "clear_screen" | "clear_text_layer" | "blackout" };
-
-export interface RemoteSessionState {
-  selectedItem: string;
-  liveItem: string;
-  selectedCue: number;
-  liveCue: number;
-  mode: OutputMode;
-  locked: boolean;
-  revision: number;
-  toast: string;
-  drawerOpen: boolean;
-  mobilePanel: MobilePanel;
-}

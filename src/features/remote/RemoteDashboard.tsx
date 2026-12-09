@@ -136,7 +136,7 @@ export function RemoteDashboard({ config, initialState, onDisconnect }: RemoteDa
           <ProgramMonitor
             liveCue={serverState.live_cue}
             liveItemTitle={liveServiceItem?.title ?? null}
-            nextCueLabel={nextCue.label}
+            nextCueLabel={nextCue?.label ?? "Next cue"}
             programMode={serverState.program_mode}
             showBackground={serverState.show_background}
             showText={serverState.show_text}
@@ -153,9 +153,9 @@ export function RemoteDashboard({ config, initialState, onDisconnect }: RemoteDa
           />
 
           <TransportBar
-            previousLabel={previousCue.label}
+            previousLabel={previousCue?.label ?? "Previous cue"}
             selectedLabel={selectedCue?.label ?? "No cue selected"}
-            nextLabel={nextCue.label}
+            nextLabel={nextCue?.label ?? "Next cue"}
             canPrevious={serverState.project_open}
             canTakeLive={Boolean(serverState.project_open && selectedServiceItem && selectedCue)}
             canNext={serverState.project_open}
@@ -190,7 +190,7 @@ export function RemoteDashboard({ config, initialState, onDisconnect }: RemoteDa
         onClose={() => setDrawerOpen(false)}
       />
 
-      <Toast message={state.toast} revision={state.revision} />
+      <Toast message={state.toast} revision={serverState.revision} />
     </main>
   );
 }

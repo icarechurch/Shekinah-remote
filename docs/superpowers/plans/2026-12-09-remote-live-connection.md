@@ -418,10 +418,11 @@ setServerState(next)
 - Modify: `src/features/remote/ServiceOrderPanel.tsx`
 - Delete: `src/data/mock-service.ts` after `rg "mock-service|MOCK_|INITIAL_REMOTE_STATE" src` returns no consumers.
 
-- [ ] Remove the `FRONTEND MOCK`, mock mode footer, fabricated default URL/token, hard-coded project/service names, sample cues, and mock connection delay.
-- [ ] Run `rg -n "mock-service|MOCK_|INITIAL_REMOTE_STATE|FRONTEND MOCK|Mock mode" src`; expected: no matches.
-- [ ] Run `npm run typecheck` and `npm run build`; expected: pass after deleting mock data.
-- [ ] Commit as `refactor(remote): remove frontend mock mode`.
+- [x] Remove the `FRONTEND MOCK`, mock mode footer, fabricated default URL/token, hard-coded project/service names, sample cues, and mock connection delay.
+- [x] Remove the unused frontend fixture and mock-only model types.
+- [x] Run `rg -n "mock-service|MOCK_|INITIAL_REMOTE_STATE|FRONTEND MOCK|Mock mode" src`; expected: no matches.
+- [x] Run `npm test`, `npm run typecheck`, and `npm run build`; all pass.
+- [x] Commit as `refactor(remote): remove frontend mock mode`.
 
 ## Task 16: Verify the complete integration
 
