@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { triggerHaptic, type HapticKind } from "@/lib/capacitor";
+import { resolveSelectedCueId } from "@/lib/remote-view";
 import {
   createHttpRemoteApiClient,
   executeRemoteCommand,
@@ -49,11 +50,12 @@ function serviceItemFromApi(item: RemoteApiState["service_order"][number]): Serv
 
 function initialCueId(snapshot: RemoteApiState): string {
   const selectedItem = snapshot.service_order.find((item) => item.id === snapshot.selected_item_id);
-  const liveCueId =
-    selectedItem && snapshot.live_cue?.content_id === selectedItem.content_id
-      ? snapshot.live_cue.cue_id
-      : undefined;
-  return liveCueId ?? snapshot.selected_item_cues[0]?.id ?? "";
+  return resolveSelectedCueId(
+    snapshot.selected_item_cues,
+    null,
+    snapshot.live_cue,
+    selectedItem?.content_id ?? null,
+  );
 }
 
 function errorMessage(error: unknown): string {
@@ -117,8 +119,16 @@ export function useRemoteController(config: PairingConfig, initialState: RemoteA
   }, [toast]);
 
   useEffect(() => {
-    if (serverState.selected_item_cues.some((cue) => cue.id === selectedCueId)) return;
-    setSelectedCueId(initialCueId(serverState));
+    const selectedItem = serverState.service_order.find(
+      (item) => item.id === serverState.selected_item_id,
+    );
+    const resolvedId = resolveSelectedCueId(
+      serverState.selected_item_cues,
+      selectedCueId,
+      serverState.live_cue,
+      selectedItem?.content_id ?? null,
+    );
+    if (resolvedId !== selectedCueId) setSelectedCueId(resolvedId);
   }, [selectedCueId, serverState]);
 
   const serviceItems = useMemo(
@@ -206,10 +216,9 @@ export function useRemoteController(config: PairingConfig, initialState: RemoteA
   );
 
   const selectCue = useCallback(
-    (index: number) => {
+    (id: string) => {
       void triggerHaptic("light");
-      const cue = serverState.selected_item_cues[index];
-      if (cue) setSelectedCueId(cue.id);
+      if (serverState.selected_item_cues.some((cue) => cue.id === id)) setSelectedCueId(id);
     },
     [serverState.selected_item_cues],
   );
@@ -285,6 +294,7 @@ export function useRemoteController(config: PairingConfig, initialState: RemoteA
     nextCue,
     previousCue,
     selectedCueData,
+    selectedCueId,
     selectItem,
     selectCue,
     navigateCue,

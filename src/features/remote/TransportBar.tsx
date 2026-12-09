@@ -5,6 +5,7 @@ interface TransportBarProps {
   selectedLabel: string;
   nextLabel: string;
   canPrevious: boolean;
+  canTakeLive: boolean;
   canNext: boolean;
   commandsPending: boolean;
   onPrevious: () => void;
@@ -17,6 +18,7 @@ export function TransportBar({
   selectedLabel,
   nextLabel,
   canPrevious,
+  canTakeLive,
   canNext,
   commandsPending,
   onPrevious,
@@ -33,7 +35,7 @@ export function TransportBar({
         </span>
       </button>
 
-      <button className="take-live" onClick={onTakeLive} disabled={commandsPending}>
+      <button className="take-live" onClick={onTakeLive} disabled={!canTakeLive || commandsPending}>
         <Icon name="bolt" />
         <span>
           <small>TAKE LIVE</small>

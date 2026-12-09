@@ -5,6 +5,7 @@ import type { OutputMode } from "@/types/remote";
 interface OutputControlsProps {
   mode: OutputMode;
   locked: boolean;
+  projectOpen: boolean;
   pending: boolean;
   onModeChange: (mode: OutputMode) => void;
   onClearText: () => void;
@@ -15,6 +16,7 @@ interface OutputControlsProps {
 export function OutputControls({
   mode,
   locked,
+  projectOpen,
   pending,
   onModeChange,
   onClearText,
@@ -57,7 +59,7 @@ export function OutputControls({
         <button
           className={mode === "Clear" ? "active" : ""}
           onClick={() => !locked && onModeChange(mode === "Clear" ? "Cue" : "Clear")}
-          disabled={locked || pending}
+          disabled={!projectOpen || locked || pending}
         >
           <span>
             <Icon name="slash" />
@@ -66,7 +68,10 @@ export function OutputControls({
           <small>Hide all output</small>
         </button>
 
-        <button onClick={() => !locked && onClearText()} disabled={locked || pending}>
+        <button
+          onClick={() => !locked && projectOpen && onClearText()}
+          disabled={!projectOpen || locked || pending}
+        >
           <span>
             <Icon name="layers" />
           </span>
@@ -78,7 +83,7 @@ export function OutputControls({
           <button
             className={`blackout ${mode === "Black" ? "active" : ""}`}
             onClick={() => !locked && setConfirmBlackout(true)}
-            disabled={locked || pending}
+            disabled={!projectOpen || locked || pending}
           >
             <span>
               <Icon name="power" />
@@ -95,7 +100,7 @@ export function OutputControls({
                 Cancel
               </button>
               <button
-                disabled={locked || pending}
+                disabled={!projectOpen || locked || pending}
                 onClick={() => {
                   onModeChange(mode === "Black" ? "Cue" : "Black");
                   setConfirmBlackout(false);

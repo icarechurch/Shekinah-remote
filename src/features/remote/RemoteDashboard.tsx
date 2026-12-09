@@ -20,15 +20,13 @@ interface RemoteDashboardProps {
 export function RemoteDashboard({ config, initialState, onDisconnect }: RemoteDashboardProps) {
   const {
     state,
+    serverState,
     connectionStatus,
     pendingCommand,
-    serviceItems,
-    cues,
-    selectedServiceItem,
     liveCue,
     nextCue,
     previousCue,
-    selectedCueData,
+    selectedCueId,
     selectItem,
     selectCue,
     navigateCue,
@@ -38,6 +36,16 @@ export function RemoteDashboard({ config, initialState, onDisconnect }: RemoteDa
     setDrawerOpen,
     setMobilePanel,
   } = useRemoteController(config, initialState);
+
+  const selectedServiceItem = serverState.service_order.find(
+    (item) => item.id === serverState.selected_item_id,
+  );
+  const liveServiceItem = serverState.service_order.find((item) => item.is_live);
+  const selectedCue = serverState.selected_item_cues.find((cue) => cue.id === selectedCueId);
+  const activeTitle =
+    selectedServiceItem?.title ??
+    (serverState.project_open ? "No item selected" : "No project open");
+  const commandsPending = pendingCommand !== null || !serverState.project_open;
 
   const backHandlerRef = useRef<() => boolean>(() => false);
   backHandlerRef.current = () => {
@@ -63,24 +71,25 @@ export function RemoteDashboard({ config, initialState, onDisconnect }: RemoteDa
     };
   }, []);
 
-  const activeTitle = selectedServiceItem?.title ?? "Goodness of God";
-
   return (
     <main className="dashboard">
       <RemoteHeader
         revision={state.revision}
         locked={state.locked}
         connectionStatus={connectionStatus}
+        projectTitle={serverState.project_title}
+        projectOpen={serverState.project_open}
         onOpenOutput={() => setDrawerOpen(true)}
       />
 
       <div className={`workspace show-${state.mobilePanel}`}>
         <ServiceOrderPanel
-          items={serviceItems}
-          selectedId={state.selectedItem}
-          liveId={state.liveItem}
-          cueCount={cues.length}
-          commandsPending={pendingCommand !== null}
+          items={serverState.service_order}
+          projectTitle={serverState.project_title}
+          projectOpen={serverState.project_open}
+          selectedId={serverState.selected_item_id}
+          cueCount={serverState.selected_item_cues.length}
+          commandsPending={commandsPending}
           onSelect={selectItem}
         />
 
@@ -88,26 +97,28 @@ export function RemoteDashboard({ config, initialState, onDisconnect }: RemoteDa
           <ProgramMonitor
             liveCue={liveCue}
             nextCueLabel={nextCue.label}
-            itemTitle={activeTitle}
+            itemTitle={liveServiceItem?.title ?? activeTitle}
             mode={state.mode}
           />
 
           <CueGrid
             title={activeTitle}
-            cues={cues}
-            selectedIndex={state.selectedCue}
-            liveIndex={state.liveCue}
-            mode={state.mode}
+            cues={serverState.selected_item_cues}
+            selectedCueId={selectedCueId || null}
+            liveCueId={serverState.live_cue?.cue_id ?? null}
+            programMode={serverState.program_mode}
+            disabled={!serverState.project_open || pendingCommand !== null}
             onSelect={selectCue}
           />
 
           <TransportBar
             previousLabel={previousCue.label}
-            selectedLabel={selectedCueData.label}
+            selectedLabel={selectedCue?.label ?? "No cue selected"}
             nextLabel={nextCue.label}
             canPrevious={state.liveCue > 0}
-            canNext={state.liveCue < cues.length - 1}
-            commandsPending={pendingCommand !== null}
+            canTakeLive={Boolean(serverState.project_open && selectedServiceItem && selectedCue)}
+            canNext={state.liveCue < serverState.selected_item_cues.length - 1}
+            commandsPending={commandsPending}
             onPrevious={() => navigateCue(-1)}
             onTakeLive={takeLive}
             onNext={() => navigateCue(1)}
@@ -126,6 +137,7 @@ export function RemoteDashboard({ config, initialState, onDisconnect }: RemoteDa
         open={state.drawerOpen}
         mode={state.mode}
         locked={state.locked}
+        projectOpen={serverState.project_open}
         pending={pendingCommand !== null}
         onModeChange={(mode) => setOutputMode(mode, true)}
         onClearText={clearText}

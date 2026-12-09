@@ -4,6 +4,7 @@ import type { AddressInfo } from "node:net";
 import { test } from "node:test";
 import type { RemoteApiState } from "../types/remote.ts";
 import { createFixtureRemoteApiClient } from "./fixture-remote-api.ts";
+import { resolveSelectedCueId } from "./remote-view.ts";
 import {
   createHttpRemoteApiClient,
   executeRemoteCommand,
@@ -311,4 +312,14 @@ test("a stale command refreshes state once without replaying the command", async
   assert.equal(result.conflict, true);
   assert.equal(result.state.revision, 9);
   assert.equal(result.state.project_title, "Refreshed");
+});
+
+test("cue selection stays keyed by ID and falls back to the live cue or first cue", () => {
+  const cues = [
+    { id: "cue-1", label: "Verse", summary: "First line", number: 1 },
+    { id: "cue-2", label: "Chorus", summary: "Second line", number: 2 },
+  ];
+  assert.equal(resolveSelectedCueId(cues, "cue-2", state.live_cue, "song-1"), "cue-2");
+  assert.equal(resolveSelectedCueId(cues, "removed", state.live_cue, "song-1"), "cue-1");
+  assert.equal(resolveSelectedCueId(cues, "removed", state.live_cue, "different-song"), "cue-1");
 });

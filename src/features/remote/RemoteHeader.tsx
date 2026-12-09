@@ -1,11 +1,12 @@
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import { Icon } from "@/components/ui/Icon";
-import { MOCK_PROJECT_TITLE } from "@/data/mock-service";
 
 interface RemoteHeaderProps {
   revision: number;
   locked: boolean;
   connectionStatus: "connected" | "reconnecting" | "error";
+  projectTitle: string;
+  projectOpen: boolean;
   onOpenOutput: () => void;
 }
 
@@ -13,6 +14,8 @@ export function RemoteHeader({
   revision,
   locked,
   connectionStatus,
+  projectTitle,
+  projectOpen,
   onOpenOutput,
 }: RemoteHeaderProps) {
   const statusLabel =
@@ -27,7 +30,7 @@ export function RemoteHeader({
         <span>
           <i /> {statusLabel} <b>·</b> REV {revision}
         </span>
-        <strong>{MOCK_PROJECT_TITLE}</strong>
+        <strong>{projectOpen ? projectTitle : "No project open"}</strong>
       </div>
       <button
         onClick={onOpenOutput}

@@ -1,22 +1,26 @@
-import type { Cue, OutputMode } from '@/types/remote'
+import type { RemoteCue } from "@/types/remote";
 
 interface CueGridProps {
-  title: string
-  cues: readonly Cue[]
-  selectedIndex: number
-  liveIndex: number
-  mode: OutputMode
-  onSelect: (index: number) => void
+  title: string;
+  cues: readonly RemoteCue[];
+  selectedCueId: string | null;
+  liveCueId: string | null;
+  programMode: "cue" | "clear" | "black";
+  disabled: boolean;
+  onSelect: (id: string) => void;
 }
 
 export function CueGrid({
   title,
   cues,
-  selectedIndex,
-  liveIndex,
-  mode,
+  selectedCueId,
+  liveCueId,
+  programMode,
+  disabled,
   onSelect,
 }: CueGridProps) {
+  const selectedIndex = cues.findIndex((cue) => cue.id === selectedCueId);
+
   return (
     <div className="cue-section">
       <div className="section-heading">
@@ -25,31 +29,30 @@ export function CueGrid({
           <h2>{title}</h2>
         </div>
         <span>
-          {selectedIndex + 1} OF {cues.length}
+          {selectedIndex >= 0 ? selectedIndex + 1 : 0} OF {cues.length}
         </span>
       </div>
 
       <div className="cue-grid">
-        {cues.map((cue, index) => {
-          const isSelected = index === selectedIndex
-          const isLive = index === liveIndex && mode === 'Cue'
+        {cues.map((cue) => {
+          const isSelected = cue.id === selectedCueId;
+          const isLive = cue.id === liveCueId && programMode === "cue";
           return (
             <button
               key={cue.id}
-              className={`${isSelected ? 'selected' : ''} ${isLive ? 'live' : ''}`}
-              onClick={() => onSelect(index)}
+              className={`${isSelected ? "selected" : ""} ${isLive ? "live" : ""}`}
+              disabled={disabled}
+              onClick={() => onSelect(cue.id)}
             >
-              <span>{cue.label}</span>
-              <small>
-                {cue.lines[0]}
-                <br />
-                {cue.lines[1]}
-              </small>
+              <span>
+                {cue.number}. {cue.label}
+              </span>
+              <small>{cue.summary}</small>
               {isLive && <b>LIVE</b>}
             </button>
-          )
+          );
         })}
       </div>
     </div>
-  )
+  );
 }

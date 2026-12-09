@@ -319,7 +319,7 @@ useEffect(() => {
 - [x] On poll failure, preserve the last snapshot and show reconnecting/error status; do not mark stale data connected.
 - [x] Wire the current controls to revision-checked API commands and keep output safety read-only.
 - [x] Run `npm test`, `npm run typecheck`, `npm run build`, and `git diff --check`; all pass.
-- [ ] Commit as `feat(remote): synchronize live desktop state`.
+- [x] Commit as `feat(remote): synchronize live desktop state`.
 
 ## Task 10: Harden revision-checked command handling
 
@@ -352,7 +352,7 @@ setServerState(next)
 - [x] On HTTP `409`, fetch state once, replace the snapshot only if its revision is not older than the current revision, and show a stale-state toast; do not automatically replay the command.
 - [x] On `401`, mark the connection invalid and provide a reconnect route. On `422` or `5xx`, show the server message and keep the last authoritative snapshot.
 - [x] Run `npm test`, `npm run typecheck`, and `npm run build`; all pass.
-- [ ] Commit as `feat(remote): harden command recovery`.
+- [x] Commit as `feat(remote): harden command recovery`.
 
 ## Task 11: Render actual service-order and selected cue data
 
@@ -362,13 +362,13 @@ setServerState(next)
 - Modify: `src/features/remote/CueGrid.tsx`
 - Modify: `src/types/remote.ts`
 
-- [ ] Map `state.service_order`, `state.selected_item_id`, and `state.selected_item_cues` into the current components; derive the active title from the selected item and live title from the `is_live` item.
-- [ ] When `project_open` is false, show “No project open” and disable item, cue, transport, and output actions; keep the authenticated connection active so the UI updates when a project opens.
-- [ ] Replace mock `PRESENTATION`/`BIBLE` assumptions with server `content_kind` values `song`, `sermon`, and `media`.
-- [ ] Render each cue's actual `label`, `summary`, and `number`. Preserve the local selected cue by cue ID across polling; if it disappears, select the live cue when it belongs to the selected item, otherwise index `0`.
-- [ ] Disable take-live when there is no selected item or cue, and disable selection while a command is pending.
-- [ ] Run `npm run typecheck` and `npm run build`; expected: the visible order/cue data no longer imports mock constants.
-- [ ] Commit as `feat(remote): render live service order and cues`.
+- [x] Map `state.service_order`, `state.selected_item_id`, and `state.selected_item_cues` into the current components; derive the active title from the selected item and live title from the `is_live` item.
+- [x] When `project_open` is false, show “No project open” and disable item, cue, transport, and output actions; keep the authenticated connection active so the UI updates when a project opens.
+- [x] Replace mock `PRESENTATION`/`BIBLE` assumptions with server `content_kind` values `song`, `sermon`, and `media`.
+- [x] Render each cue's actual `label`, `summary`, and `number`. Preserve the local selected cue by cue ID across polling; if it disappears, select the live cue when it belongs to the selected item, otherwise index `0`.
+- [x] Disable take-live when there is no selected item or cue, and disable selection while a command is pending.
+- [x] Run `npm test`, `npm run typecheck`, and `npm run build`; all pass.
+- [x] Commit as `feat(remote): render live service order and cues`.
 
 ## Task 12: Render authoritative program and transport state
 

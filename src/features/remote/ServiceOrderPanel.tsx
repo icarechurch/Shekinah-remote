@@ -1,11 +1,11 @@
 import { Icon } from "@/components/ui/Icon";
-import { MOCK_SERVICE_NAME } from "@/data/mock-service";
-import type { ServiceItem } from "@/types/remote";
+import type { RemoteServiceOrderItem } from "@/types/remote";
 
 interface ServiceOrderPanelProps {
-  items: readonly ServiceItem[];
-  selectedId: string;
-  liveId: string;
+  items: readonly RemoteServiceOrderItem[];
+  projectTitle: string;
+  projectOpen: boolean;
+  selectedId: string | null;
   cueCount: number;
   commandsPending: boolean;
   onSelect: (id: string) => void;
@@ -13,8 +13,9 @@ interface ServiceOrderPanelProps {
 
 export function ServiceOrderPanel({
   items,
+  projectTitle,
+  projectOpen,
   selectedId,
-  liveId,
   cueCount,
   commandsPending,
   onSelect,
@@ -26,27 +27,27 @@ export function ServiceOrderPanel({
       <div className="panel-heading">
         <div>
           <p className="eyebrow">SERVICE ORDER</p>
-          <h2>{MOCK_SERVICE_NAME}</h2>
+          <h2>{projectOpen ? projectTitle : "No project open"}</h2>
         </div>
         <span className="count">{items.length}</span>
       </div>
 
       <div className="service-list">
         {items.map((item, index) => {
-          const isLive = item.id === liveId;
+          const isLive = item.is_live;
           const isSelected = item.id === selectedId;
           return (
             <button
               key={item.id}
               className={`service-item ${isSelected ? "selected" : ""} ${isLive ? "live" : ""}`}
-              disabled={commandsPending}
+              disabled={!projectOpen || commandsPending}
               onClick={() => onSelect(item.id)}
             >
               <span className="item-number">{String(index + 1).padStart(2, "0")}</span>
               <span className="item-copy">
                 <span className="item-title">{item.title}</span>
                 <span className="item-meta">
-                  {item.kind} <i /> {item.slides} SLIDES
+                  {item.content_kind.toUpperCase()} <i /> {item.slide_count} SLIDES
                 </span>
               </span>
               {isLive ? (
@@ -65,7 +66,7 @@ export function ServiceOrderPanel({
         <span>
           <Icon name="layers" size={16} /> ACTIVE ITEM
         </span>
-        <strong>{activeTitle}</strong>
+        <strong>{activeTitle ?? (projectOpen ? "No item selected" : "No project open")}</strong>
         <small>{cueCount} cues available</small>
       </div>
     </aside>
