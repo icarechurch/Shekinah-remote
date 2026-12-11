@@ -6,7 +6,27 @@
 - Git LFS installed and initialized (`git lfs install`); after checkout, run `git lfs pull` so the Gradle wrapper JAR and native image resources are present.
 - Android Studio 2026.1.4 or newer.
 - Android SDK Platform 37 and Android SDK Platform-Tools. Android Gradle Plugin 9.4.1 selects Android SDK Build-Tools 36.0.0 automatically.
-- Android Studio's bundled JDK 21 for command-line Gradle builds. If Android Studio uses a different JDK path, select its bundled JDK in Android Studio's Gradle JDK setting.
+- Android Studio's bundled JDK 21. For command-line builds, set `JAVA_HOME` to that JDK; the Gradle JDK setting in Android Studio applies to builds started by the IDE.
+
+## Configure the command-line environment
+
+In Android Studio, find the SDK path in **Tools > SDK Manager** and the bundled JDK in **Settings > Build, Execution, Deployment > Build Tools > Gradle > Gradle JDK**. Set `ANDROID_HOME` to the SDK path and `JAVA_HOME` to the selected JDK. Add the JDK's `bin` directory to `PATH`. Run the build from the same shell where these variables are set.
+
+PowerShell (replace the placeholders with the paths shown on your machine):
+
+```powershell
+$env:ANDROID_HOME = '<Android SDK path>'
+$env:JAVA_HOME = '<Android Studio bundled JDK path>'
+$env:Path = "$env:JAVA_HOME\bin;$env:Path"
+```
+
+macOS/Linux shells:
+
+```sh
+export ANDROID_HOME='<Android SDK path>'
+export JAVA_HOME='<Android Studio bundled JDK path>'
+export PATH="$JAVA_HOME/bin:$PATH"
+```
 
 ## Build
 
