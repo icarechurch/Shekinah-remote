@@ -1,8 +1,9 @@
 import { App } from '@capacitor/app'
-import { Capacitor } from '@capacitor/core'
+import { Capacitor, registerPlugin } from '@capacitor/core'
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics'
 import { SplashScreen } from '@capacitor/splash-screen'
 import { StatusBar, Style } from '@capacitor/status-bar'
+import { requireLocalNetworkPermission } from './local-network-permission'
 
 export type HapticKind = 'light' | 'medium' | 'warning'
 
@@ -13,6 +14,17 @@ export function isNativePlatform(): boolean {
 
 export function getPlatformName(): string {
   return Capacitor.getPlatform()
+}
+
+interface LocalNetworkPermissionPlugin {
+  request(): Promise<{ granted: boolean }>
+}
+
+const LocalNetworkPermission = registerPlugin<LocalNetworkPermissionPlugin>('LocalNetworkPermission')
+
+export async function ensureAndroidLocalNetworkAccess(): Promise<void> {
+  const isNativeAndroid = isNativePlatform() && getPlatformName() === 'android'
+  await requireLocalNetworkPermission(isNativeAndroid, () => LocalNetworkPermission.request())
 }
 
 /** Configures native status bar and dismisses the Capacitor splash screen once mounted. */

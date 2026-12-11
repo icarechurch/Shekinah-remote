@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite dev",
     "build": "vite build",
-    "test": "node --experimental-strip-types --test --test-timeout=10000 src/lib/remote-api.test.ts",
+    "test": "node --experimental-strip-types --test --test-timeout=10000 src/lib/remote-api.test.ts src/lib/local-network-permission.test.ts",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "format": "oxfmt",

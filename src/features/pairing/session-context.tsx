@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
-import { triggerHaptic } from "@/lib/capacitor";
+import { ensureAndroidLocalNetworkAccess, triggerHaptic } from "@/lib/capacitor";
 import {
   createHttpRemoteApiClient,
   verifyRemoteConnection,
@@ -22,6 +22,7 @@ export function PairingSessionProvider({ children }: { children: ReactNode }) {
   const connected = session !== null;
 
   const connect = useCallback(async (config: PairingConfig) => {
+    await ensureAndroidLocalNetworkAccess();
     const verified = await verifyRemoteConnection(remoteApiClient, config);
     setSession(verified);
     void triggerHaptic("medium");
