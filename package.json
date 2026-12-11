@@ -11,6 +11,7 @@
     "typecheck": "tsc --noEmit",
     "format": "oxfmt",
     "cap:sync": "vite build && cap sync",
+    "cap:android:debug": "npm run build && cap sync android && node scripts/build-android-debug.mjs",
     "cap:open:android": "cap open android",
     "cap:open:ios": "cap open ios"
   },

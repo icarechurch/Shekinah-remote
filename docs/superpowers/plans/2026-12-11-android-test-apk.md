@@ -320,7 +320,7 @@ git commit -m "feat(android): request local network access"
 - Consumes: the tracked Android project, app ID, generated Gradle wrapper, and `dist/client` build from Tasks 1–2.
 - Produces: `npm run cap:android:debug` and an installable `android/app/build/outputs/apk/debug/app-debug.apk`.
 
-- [ ] **Step 1: Create the cross-platform Gradle wrapper runner**
+- [x] **Step 1: Create the cross-platform Gradle wrapper runner**
 
 Create `scripts/build-android-debug.mjs`:
 
@@ -344,7 +344,7 @@ if (result.error) {
 process.exitCode = result.status ?? 1;
 ```
 
-- [ ] **Step 2: Add the Android debug build command**
+- [x] **Step 2: Add the Android debug build command**
 
 Add this script to the `scripts` object in `package.json`:
 
@@ -354,7 +354,7 @@ Add this script to the `scripts` object in `package.json`:
 
 This keeps Vite build, Capacitor sync, and Gradle assembly in one command while using the platform-appropriate wrapper.
 
-- [ ] **Step 3: Replace the adaptive launcher icon**
+- [x] **Step 3: Replace the adaptive launcher icon**
 
 Set both `ic_launcher.xml` and `ic_launcher_round.xml` under `mipmap-anydpi-v26` to:
 
@@ -392,7 +392,7 @@ Create `drawable/ic_launcher_foreground.xml`:
 </vector>
 ```
 
-- [ ] **Step 4: Document setup, building, sideloading, and network behavior**
+- [x] **Step 4: Document setup, building, sideloading, and network behavior**
 
 Create `docs/android-deployment.md` with these sections and exact commands:
 
@@ -402,13 +402,14 @@ Create `docs/android-deployment.md` with these sections and exact commands:
 ## Requirements
 
 - Node.js 24 or newer (`mise install` reads `.mise.toml`).
+- Git LFS installed and initialized (`git lfs install`); after checkout, run `git lfs pull` so the Gradle wrapper JAR and native image resources are present.
 - Android Studio 2026.1.4 or newer.
 - Android SDK Platform 37, Android SDK Build-Tools for API 37, and Android SDK Platform-Tools.
 - Android Studio's bundled JDK 21 for command-line Gradle builds.
 
 ## Build
 
-Run `npm ci`, then `npm run cap:android:debug` from the repository root.
+Run `git lfs pull`, `npm ci`, then `npm run cap:android:debug` from the repository root.
 
 The installable debug APK is `android/app/build/outputs/apk/debug/app-debug.apk`. The build uses the local Android debug key and is for testing/sideloading, not Play Store publication.
 
@@ -425,7 +426,7 @@ Both devices must be on the same trusted LAN. The desktop's plain HTTP pairing m
 
 If Android Studio has a different JDK installation path, state how to select its bundled JDK in Android Studio's Gradle JDK setting; do not write a machine-specific path into the repository.
 
-- [ ] **Step 5: Run the web and Android debug build gates**
+- [x] **Step 5: Run the web and Android debug build gates**
 
 Run:
 
@@ -438,12 +439,12 @@ npm run cap:android:debug
 
 Expected: all three web gates pass and Gradle emits `android/app/build/outputs/apk/debug/app-debug.apk`. Keep each test lane below the repository's 110-second limit. If the Android SDK is still unavailable, report the exact Gradle SDK error and leave the command/docs ready for a machine with the documented SDK packages.
 
-- [ ] **Step 6: Review and commit the APK build path**
+- [x] **Step 6: Review and commit the APK build path**
 
-Run `git diff --check`, confirm the APK and generated build directories are ignored, and confirm the pre-existing route-tree change is not staged. Stage only the build runner, package script, launcher resources, and Android deployment guide, then commit:
+Run `git diff --check`, confirm the APK and generated build directories are ignored, and confirm the pre-existing route-tree change is not staged. Stage the build runner, package script, launcher resources, Android deployment guide, and this plan update, then commit:
 
 ```powershell
-git add scripts/build-android-debug.mjs package.json android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml android/app/src/main/res/drawable/ic_launcher_foreground.xml android/app/src/main/res/values/ic_launcher_background.xml docs/android-deployment.md
+git add scripts/build-android-debug.mjs package.json android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml android/app/src/main/res/drawable/ic_launcher_foreground.xml android/app/src/main/res/values/ic_launcher_background.xml docs/android-deployment.md docs/superpowers/plans/2026-12-11-android-test-apk.md
 git commit -m "build(android): add sideloadable debug APK"
 ```
 
