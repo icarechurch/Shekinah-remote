@@ -4,7 +4,12 @@ import type { AddressInfo } from "node:net";
 import { test } from "node:test";
 import type { RemoteApiState } from "../types/remote.ts";
 import { createFixtureRemoteApiClient } from "./fixture-remote-api.ts";
-import { findLiveCueIndex, findLiveServiceItem, resolveSelectedCueId } from "./remote-view.ts";
+import {
+  findLiveCueIndex,
+  findLiveServiceItem,
+  matchesProgramPreviewRevision,
+  resolveSelectedCueId,
+} from "./remote-view.ts";
 import {
   createHttpRemoteApiClient,
   executeRemoteCommand,
@@ -443,6 +448,13 @@ test("restore resolves only a live cue with a matching service-order item", () =
     findLiveServiceItem(state.service_order, { ...state.live_cue!, content_id: "missing" }),
     null,
   );
+});
+
+test("only displays a program preview whose revision matches state", () => {
+  assert.equal(matchesProgramPreviewRevision(12, 12), true);
+  assert.equal(matchesProgramPreviewRevision(11, 12), false);
+  assert.equal(matchesProgramPreviewRevision(13, 12), false);
+  assert.equal(matchesProgramPreviewRevision(null, 12), false);
 });
 
 test("protected command rejection keeps the authoritative snapshot and server message", async () => {

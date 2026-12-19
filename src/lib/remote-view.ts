@@ -33,3 +33,10 @@ export function resolveSelectedCueId(
   }
   return cues[0]?.id ?? "";
 }
+
+export function matchesProgramPreviewRevision(
+  previewRevision: number | null,
+  statePreviewRevision: number,
+): boolean {
+  return previewRevision !== null && previewRevision === statePreviewRevision;
+}
