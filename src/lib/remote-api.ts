@@ -212,6 +212,10 @@ function parseRemoteState(value: unknown): RemoteApiState {
   }
   return {
     revision: requiredNumber(value.revision, "revision"),
+    program_preview_revision:
+      value.program_preview_revision === undefined
+        ? 0
+        : requiredNumber(value.program_preview_revision, "program_preview_revision"),
     project_open: requiredBoolean(value.project_open, "project_open"),
     project_title: requiredString(value.project_title, "project_title"),
     active_playlist_id: nullableString(value.active_playlist_id, "active_playlist_id"),

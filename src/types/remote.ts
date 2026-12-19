@@ -32,6 +32,7 @@ export interface RemoteServiceOrderItem {
 
 export interface RemoteApiState {
   revision: number;
+  program_preview_revision: number;
   project_open: boolean;
   project_title: string;
   active_playlist_id: string | null;

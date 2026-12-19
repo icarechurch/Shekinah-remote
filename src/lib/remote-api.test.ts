@@ -17,6 +17,7 @@ import {
 
 const state: RemoteApiState = {
   revision: 8,
+  program_preview_revision: 12,
   project_open: true,
   project_title: "Sunday",
   active_playlist_id: "playlist-1",
@@ -110,6 +111,19 @@ test("fetches state with bearer authorization and parses the snapshot", async ()
     },
     async (baseUrl) => {
       assert.deepEqual(await client.fetchState({ url: baseUrl, token: "secret-token" }), state);
+    },
+  );
+});
+
+test("accepts a legacy state snapshot without a program preview revision", async () => {
+  const client = createHttpRemoteApiClient();
+  const legacyState: Record<string, unknown> = { ...state };
+  delete legacyState.program_preview_revision;
+  await withHttpServer(
+    (_request, response) => sendJson(response, 200, { ok: true, api_version: 1, state: legacyState }),
+    async (baseUrl) => {
+      const parsed = await client.fetchState({ url: baseUrl, token: "secret-token" });
+      assert.equal(parsed.program_preview_revision, 0);
     },
   );
 });
