@@ -22,6 +22,7 @@ export function RemoteDashboard({ config, initialState, onDisconnect }: RemoteDa
   const {
     state,
     serverState,
+    programPreview,
     connectionStatus,
     connectionError,
     commandError,
@@ -46,7 +47,6 @@ export function RemoteDashboard({ config, initialState, onDisconnect }: RemoteDa
   const selectedServiceItem = serverState.service_order.find(
     (item) => item.id === serverState.selected_item_id,
   );
-  const liveServiceItem = serverState.service_order.find((item) => item.is_live);
   const selectedCue = serverState.selected_item_cues.find((cue) => cue.id === selectedCueId);
   const activeTitle =
     selectedServiceItem?.title ??
@@ -135,11 +135,11 @@ export function RemoteDashboard({ config, initialState, onDisconnect }: RemoteDa
         <div className="center-column">
           <ProgramMonitor
             liveCue={serverState.live_cue}
-            liveItemTitle={liveServiceItem?.title ?? null}
             nextCueLabel={nextCue?.label ?? "Next cue"}
             programMode={serverState.program_mode}
             showBackground={serverState.show_background}
             showText={serverState.show_text}
+            programPreview={programPreview}
           />
 
           <CueGrid

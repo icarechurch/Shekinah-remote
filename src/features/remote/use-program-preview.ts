@@ -10,23 +10,32 @@ export interface ProgramPreviewFrame {
   revision: number;
 }
 
+interface StoredProgramPreviewFrame extends ProgramPreviewFrame {
+  pairingConfig: PairingConfig;
+}
+
+interface FetchedProgramPreview {
+  preview: RemoteProgramPreview;
+  pairingConfig: PairingConfig;
+}
+
 export function useProgramPreview(
   config: PairingConfig,
   statePreviewRevision: number,
 ): ProgramPreviewFrame | null {
-  const [latestFrame, setLatestFrame] = useState<RemoteProgramPreview | null>(null);
-  const [frameView, setFrameView] = useState<ProgramPreviewFrame | null>(null);
+  const [latestFrame, setLatestFrame] = useState<FetchedProgramPreview | null>(null);
+  const [frameView, setFrameView] = useState<StoredProgramPreviewFrame | null>(null);
 
   useEffect(() => {
-    if (!latestFrame) {
+    if (!latestFrame || latestFrame.pairingConfig !== config) {
       setFrameView(null);
       return;
     }
 
-    const src = URL.createObjectURL(latestFrame.image);
-    setFrameView({ src, revision: latestFrame.revision });
+    const src = URL.createObjectURL(latestFrame.preview.image);
+    setFrameView({ src, revision: latestFrame.preview.revision, pairingConfig: config });
     return () => URL.revokeObjectURL(src);
-  }, [latestFrame]);
+  }, [config, latestFrame]);
 
   useEffect(() => {
     let active = true;
@@ -41,7 +50,7 @@ export function useProgramPreview(
       try {
         const next = await remoteApiClient.fetchProgramPreview(config, requestAbort.signal);
         if (active && matchesProgramPreviewRevision(next.revision, statePreviewRevision)) {
-          setLatestFrame(next);
+          setLatestFrame({ preview: next, pairingConfig: config });
         }
       } catch {
         // The state poll owns connection errors; the preview can retry independently.
@@ -59,7 +68,11 @@ export function useProgramPreview(
     };
   }, [config, statePreviewRevision]);
 
-  return matchesProgramPreviewRevision(frameView?.revision ?? null, statePreviewRevision)
-    ? frameView
-    : null;
+  if (
+    frameView?.pairingConfig !== config ||
+    !matchesProgramPreviewRevision(frameView?.revision ?? null, statePreviewRevision)
+  ) {
+    return null;
+  }
+  return { src: frameView.src, revision: frameView.revision };
 }

@@ -423,6 +423,24 @@
   border-radius: 5px;
 }
 
+.program-screen.has-preview {
+  padding: 0;
+  background: #090c0c;
+}
+
+.program-screen.has-preview::before {
+  display: none;
+}
+
+.program-frame-image {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
 .program-screen::before {
   content: '';
   position: absolute;

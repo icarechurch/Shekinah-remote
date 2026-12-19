@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { triggerHaptic, type HapticKind } from "@/lib/capacitor";
 import { findLiveCueIndex, findLiveServiceItem, resolveSelectedCueId } from "@/lib/remote-view";
+import { useProgramPreview } from "./use-program-preview";
 import {
   createHttpRemoteApiClient,
   executeRemoteCommand,
@@ -41,6 +42,7 @@ export function useRemoteController(config: PairingConfig, initialState: RemoteA
   const commandAbort = useRef<AbortController | null>(null);
   const authenticationInvalid = useRef(false);
   const retryPoll = useRef<(() => void) | null>(null);
+  const programPreview = useProgramPreview(config, serverState.program_preview_revision);
 
   useEffect(() => {
     let active = true;
@@ -248,6 +250,7 @@ export function useRemoteController(config: PairingConfig, initialState: RemoteA
   return {
     state,
     serverState,
+    programPreview,
     connectionStatus,
     connectionError,
     commandError,
