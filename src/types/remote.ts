@@ -46,6 +46,11 @@ export interface RemoteApiState {
   output_safety_locked: boolean;
 }
 
+export interface RemoteProgramPreview {
+  revision: number;
+  image: Blob;
+}
+
 export interface RemoteApiHealth {
   ok: boolean;
   api_version: number;

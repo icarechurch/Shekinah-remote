@@ -115,6 +115,76 @@ test("fetches state with bearer authorization and parses the snapshot", async ()
   );
 });
 
+test("fetches an authenticated PNG of the exact program preview", async () => {
+  const client = createHttpRemoteApiClient();
+  const expectedBytes = Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10]);
+  await withHttpServer(
+    (request, response) => {
+      assert.equal(request.url, "/api/v1/preview");
+      assert.equal(request.headers.authorization, "Bearer secret-token");
+      response.writeHead(200, {
+        "content-type": "image/png",
+        "x-program-preview-revision": "12",
+      });
+      response.end(expectedBytes);
+    },
+    async (baseUrl) => {
+      const preview = await client.fetchProgramPreview({ url: baseUrl, token: "secret-token" });
+      assert.equal(preview.revision, 12);
+      assert.equal(preview.image.type, "image/png");
+      assert.deepEqual(
+        [...new Uint8Array(await preview.image.arrayBuffer())],
+        [...expectedBytes],
+      );
+    },
+  );
+});
+
+test("preserves preview endpoint authentication errors", async () => {
+  const client = createHttpRemoteApiClient();
+  await withHttpServer(
+    (_request, response) =>
+      sendJson(response, 401, {
+        ok: false,
+        api_version: 1,
+        error: { code: "unauthorized", message: "A valid remote access token is required" },
+      }),
+    async (baseUrl) => {
+      await assert.rejects(
+        client.fetchProgramPreview({ url: baseUrl, token: "wrong-token" }),
+        (error: unknown) =>
+          error instanceof RemoteApiError &&
+          error.status === 401 &&
+          error.code === "unauthorized",
+      );
+    },
+  );
+});
+
+test("rejects preview responses without a PNG content type or valid revision", async () => {
+  const client = createHttpRemoteApiClient();
+  for (const headers of [
+    { "content-type": "text/plain", "x-program-preview-revision": "12" },
+    { "content-type": "image/png", "x-program-preview-revision": "not-a-number" },
+  ]) {
+    await withHttpServer(
+      (_request, response) => {
+        response.writeHead(200, headers);
+        response.end(Uint8Array.from([1]));
+      },
+      async (baseUrl) => {
+        await assert.rejects(
+          client.fetchProgramPreview({ url: baseUrl, token: "secret-token" }),
+          (error: unknown) =>
+            error instanceof RemoteApiError &&
+            error.status === 502 &&
+            error.code === "invalid_response",
+        );
+      },
+    );
+  }
+});
+
 test("accepts a legacy state snapshot without a program preview revision", async () => {
   const client = createHttpRemoteApiClient();
   const legacyState: Record<string, unknown> = { ...state };

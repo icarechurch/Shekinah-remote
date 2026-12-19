@@ -5,6 +5,7 @@ import type {
   RemoteCommand,
   RemoteCue,
   RemoteLiveCue,
+  RemoteProgramPreview,
   RemoteServiceOrderItem,
 } from "../types/remote";
 
@@ -32,6 +33,10 @@ export interface RemoteApiClient {
     expectedRevision: number,
     signal?: AbortSignal,
   ): Promise<RemoteApiState>;
+}
+
+export interface RemotePreviewClient {
+  fetchProgramPreview(config: PairingConfig, signal?: AbortSignal): Promise<RemoteProgramPreview>;
 }
 
 export interface VerifiedRemoteSession {
@@ -291,7 +296,7 @@ export function normalizeBaseUrl(input: string): string {
 export function createHttpRemoteApiClient(
   fetchFunction: FetchFunction = fetch,
   timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS,
-): RemoteApiClient {
+): RemoteApiClient & RemotePreviewClient {
   async function requestJson(
     url: string,
     init: RequestInit,
@@ -337,6 +342,82 @@ export function createHttpRemoteApiClient(
     }
   }
 
+  async function requestProgramPreview(
+    url: string,
+    token: string,
+    externalSignal?: AbortSignal,
+  ): Promise<RemoteProgramPreview> {
+    const controller = new AbortController();
+    let didTimeout = false;
+    const timeoutId = setTimeout(() => {
+      didTimeout = true;
+      controller.abort();
+    }, timeoutMs);
+    const abortFromCaller = () => controller.abort();
+    externalSignal?.addEventListener("abort", abortFromCaller, { once: true });
+
+    try {
+      const response = await fetchFunction(url, {
+        method: "GET",
+        headers: { Authorization: `Bearer ${token}` },
+        signal: controller.signal,
+      });
+      if (!response.ok) {
+        let body: unknown;
+        try {
+          body = await response.json();
+        } catch {
+          throw new RemoteApiError(
+            response.status,
+            "invalid_response",
+            "Shekinah returned invalid JSON",
+          );
+        }
+        throw apiErrorFromBody(body, response.status);
+      }
+
+      const mediaType = response.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
+      if (mediaType !== "image/png") {
+        throw new RemoteApiError(502, "invalid_response", "Shekinah preview is not a PNG image");
+      }
+      const revisionHeader = response.headers.get("x-program-preview-revision");
+      if (!revisionHeader || !/^\d+$/.test(revisionHeader)) {
+        throw new RemoteApiError(
+          502,
+          "invalid_response",
+          "Shekinah preview has an invalid program revision",
+        );
+      }
+      const revision = Number(revisionHeader);
+      if (!Number.isSafeInteger(revision)) {
+        throw new RemoteApiError(
+          502,
+          "invalid_response",
+          "Shekinah preview has an invalid program revision",
+        );
+      }
+      const image = await response.blob();
+      if (image.size === 0) {
+        throw new RemoteApiError(502, "invalid_response", "Shekinah returned an empty preview image");
+      }
+      return { revision, image };
+    } catch (error) {
+      if (error instanceof RemoteApiError) throw error;
+      if (didTimeout) {
+        throw new RemoteApiError(
+          0,
+          "request_timeout",
+          "Shekinah did not respond before the request timed out",
+        );
+      }
+      if (externalSignal?.aborted) throw error;
+      throw new RemoteApiError(0, "network_error", "Could not reach the Shekinah server");
+    } finally {
+      clearTimeout(timeoutId);
+      externalSignal?.removeEventListener("abort", abortFromCaller);
+    }
+  }
+
   return {
     async checkHealth(baseUrl, signal) {
       const normalizedBaseUrl = normalizeBaseUrl(baseUrl);
@@ -360,6 +441,14 @@ export function createHttpRemoteApiClient(
         signal,
       );
       return parseRemoteState(body.state);
+    },
+    async fetchProgramPreview(config, signal) {
+      const normalizedBaseUrl = normalizeBaseUrl(config.url);
+      return requestProgramPreview(
+        `${normalizedBaseUrl}/api/v1/preview`,
+        config.token,
+        signal,
+      );
     },
     async sendCommand(config, command, expectedRevision, signal) {
       const normalizedBaseUrl = normalizeBaseUrl(config.url);
